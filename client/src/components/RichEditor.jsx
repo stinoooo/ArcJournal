@@ -182,14 +182,19 @@ const RichEditor = forwardRef(function RichEditor(
     if (editor) editor.setEditable(!readOnly);
   }, [editor, readOnly]);
 
-  // Autosave
+  // Autosave every 90 seconds while writing. The callback is read from a ref:
+  // it is a new function on every render, and restarting the timer on each
+  // keystroke meant autosave only ran after 90 seconds without typing.
+  const autosaveRef = useRef(autosave);
+  autosaveRef.current = autosave;
+  const hasAutosave = Boolean(autosave);
   useEffect(() => {
-    if (!autosave || readOnly) return;
+    if (!hasAutosave || readOnly) return;
     const t = setInterval(() => {
-      if (editor && !editor.isEmpty) autosave(editor.getHTML());
+      if (editor && !editor.isEmpty) autosaveRef.current?.(editor.getHTML());
     }, 90000);
     return () => clearInterval(t);
-  }, [editor, autosave, readOnly]);
+  }, [editor, hasAutosave, readOnly]);
 
   // Comment click handler on ProseMirror DOM
   useEffect(() => {

@@ -26,6 +26,11 @@ function gradeColor(g) {
   if (g >= 5) return 'var(--accent)';
   return 'var(--error)';
 }
+// The parts of an entry a save writes, as one comparable string.
+function snapshotOf({ title, content, grade, emoji, bgColor, comments, attachments }) {
+  return JSON.stringify([title, content, grade, emoji, bgColor, comments, attachments]);
+}
+
 function fmtSize(b) {
   if (b < 1024) return b + 'B';
   if (b < 1048576) return (b/1024).toFixed(1) + 'KB';
@@ -41,6 +46,9 @@ export default function Journal() {
   const toast = useToast();
   const editorRef = useRef();
   const fileInputRef = useRef();
+  // What the open entry looked like when it was last opened or saved, so
+  // autosave can skip saving when nothing changed.
+  const savedSnapshot = useRef('');
 
   // Calendar
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -118,6 +126,10 @@ export default function Journal() {
     });
     setComments(entry.comments || []);
     setAttachments(entry.attachments || []);
+    savedSnapshot.current = snapshotOf({
+      title: entry.title||'', content: entry.content||'', grade: entry.grade||7, emoji: entry.emoji||'happy',
+      bgColor: entry.bgColor||'', comments: entry.comments || [], attachments: entry.attachments || [],
+    });
     // Set editor content
     setTimeout(() => editorRef.current?.setContent(entry.content || ''), 50);
   };
@@ -136,6 +148,7 @@ export default function Journal() {
     setIsEditing(true); // new entries start in edit mode
     setEntryForm({ title:'', content:'', grade:7, emoji:'happy', bgColor:'' });
     setComments([]); setAttachments([]);
+    savedSnapshot.current = '';
     setTimeout(() => { editorRef.current?.setContent(''); editorRef.current?.focus(); }, 50);
   };
 
@@ -147,10 +160,14 @@ export default function Journal() {
       return;
     }
     const payload = { ...entryForm, content, comments, attachments, date: selectedDate };
+    const snapshot = snapshotOf(payload);
+    // Autosave runs while the user is writing: nothing to do when nothing changed.
+    if (silent && snapshot === savedSnapshot.current) return;
     if (!silent) setSaving(true); else setAutoSaveLabel('saving');
     try {
       let saved;
-      if (isNewEntry || !selectedEntry) {
+      const created = isNewEntry || !selectedEntry;
+      if (created) {
         const r = await entriesAPI.create(payload);
         saved = r.data.entry;
         setSelectedEntry(saved); setIsNewEntry(false);
@@ -161,8 +178,12 @@ export default function Journal() {
         setSelectedEntry(saved);
         if (!silent) toast.success('Entry saved');
       }
-      setIsEditing(false); // return to read-only after save
-      await loadDate(selectedDate); await loadMonth(currentMonth);
+      savedSnapshot.current = snapshot;
+      // Saving by hand returns to read-only; autosave leaves the user writing.
+      if (!silent) setIsEditing(false);
+      await loadDate(selectedDate);
+      // The calendar only changes when a day gets its first entry.
+      if (created) await loadMonth(currentMonth);
       if (silent) { setAutoSaveLabel('saved'); setTimeout(() => setAutoSaveLabel(''), 3000); }
     } catch (err) {
       if (!silent) toast.error(err.response?.data?.error || 'Failed to save');
