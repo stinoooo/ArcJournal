@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { HashRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { HashRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { VaultProvider, useVault } from './context/VaultContext';
@@ -9,6 +9,7 @@ import AnnouncementBanner from './components/AnnouncementBanner';
 import UpdateBanner from './components/UpdateBanner';
 import WarningModal from './components/WarningModal';
 import api from './api';
+import { useSwapMotion } from './hooks/useOriginMotion';
 
 import SignIn          from './pages/SignIn';
 import Onboarding      from './pages/Onboarding';
@@ -117,8 +118,13 @@ function MigrationNotice() {
   );
 }
 
+// Sidebar order: a page lower in the list comes in from below, a higher one from above.
+const NAV_ORDER = ['/app', '/app/journal', '/app/stats', '/app/settings', '/app/account-standing', '/app/admin'];
+const byNavOrder = (prev, next) => (NAV_ORDER.indexOf(next) > NAV_ORDER.indexOf(prev) ? 'bottom' : 'top');
+
 function JournalGate() {
   const { state } = useVault();
+  const mainRef = useSwapMotion(useLocation().pathname, byNavOrder);
   if (state !== 'unlocked') {
     return (
       <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -134,7 +140,7 @@ function JournalGate() {
         <MigrationNotice />
         <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
           <Sidebar />
-          <main style={{ flex: 1, display: 'flex', overflow: 'hidden' }}><Outlet /></main>
+          <main ref={mainRef} style={{ flex: 1, display: 'flex', overflow: 'hidden' }}><Outlet /></main>
         </div>
       </div>
     </WarningCheck>

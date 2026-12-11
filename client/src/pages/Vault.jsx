@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { errorMessage, sealedEntriesAPI } from '../api';
 import Spinner from '../components/Spinner';
 import CenteredCard, { ErrorNote } from '../components/CenteredCard';
+import { useSwapMotion, byOrder } from '@/hooks/useOriginMotion';
 
 export const MIN_PASSPHRASE = 10;
 
@@ -94,6 +95,7 @@ function Setup() {
   const [created, setCreated] = useState(null);
   const [saved, setSaved] = useState(false);
   const [legacyCount, setLegacyCount] = useState(0);
+  const cardRef = useSwapMotion(!!created, 'right');
 
   useEffect(() => {
     sealedEntriesAPI.list({ legacy: 1, fields: 'meta' })
@@ -117,7 +119,7 @@ function Setup() {
 
   if (created) {
     return (
-      <CenteredCard subtitle="One last step" maxWidth={480}>
+      <CenteredCard subtitle="One last step" maxWidth={480} cardRef={cardRef}>
         <h2 style={heading}>Save your recovery key</h2>
         <p style={lead}>
           If you ever forget your passphrase, this key is the only way back into your journal.
@@ -136,7 +138,7 @@ function Setup() {
   }
 
   return (
-    <CenteredCard subtitle="Private by design" maxWidth={460}>
+    <CenteredCard subtitle="Private by design" maxWidth={460} cardRef={cardRef}>
       <h2 style={heading}>Lock your journal</h2>
       <p style={lead}>
         ArcJournal encrypts every entry on this computer before it is saved. Choose a passphrase to unlock it.
@@ -161,10 +163,12 @@ function Setup() {
   );
 }
 
+const UNLOCK_MODES = ['unlock', 'recover', 'reset'];
+
 function Unlock() {
   const { unlock, recover, reset } = useVault();
   const { user, logout } = useAuth();
-  const [mode, setMode] = useState('unlock'); // unlock | recover | reset
+  const [mode, setMode] = useState('unlock'); // UNLOCK_MODES
   const [passphrase, setPassphrase] = useState('');
   const [recoveryKey, setRecoveryKey] = useState('');
   const [value, setValue] = useState('');
@@ -173,6 +177,7 @@ function Unlock() {
   const [keep, setKeep] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const cardRef = useSwapMotion(UNLOCK_MODES.indexOf(mode), byOrder);
 
   const run = async (fn) => {
     setError(''); setBusy(true);
@@ -183,7 +188,7 @@ function Unlock() {
 
   if (mode === 'recover') {
     return (
-      <CenteredCard subtitle="Recover your journal" maxWidth={460}>
+      <CenteredCard subtitle="Recover your journal" maxWidth={460} cardRef={cardRef}>
         <h2 style={heading}>Use your recovery key</h2>
         <p style={lead}>Enter the recovery key you saved when you set up encryption, then choose a new passphrase.</p>
         <form style={form} onSubmit={(e) => {
@@ -214,7 +219,7 @@ function Unlock() {
   if (mode === 'reset') {
     const phrase = 'DELETE MY JOURNAL';
     return (
-      <CenteredCard subtitle="Start over" maxWidth={460}>
+      <CenteredCard subtitle="Start over" maxWidth={460} cardRef={cardRef}>
         <h2 style={{ ...heading, color: 'var(--error)' }}>Delete your journal and start over</h2>
         <p style={lead}>
           Without your passphrase or recovery key, nobody can decrypt your entries, including Arcnode.
@@ -236,7 +241,7 @@ function Unlock() {
   }
 
   return (
-    <CenteredCard subtitle={user?.displayName ? `Welcome back, ${user.displayName}` : 'Welcome back'}>
+    <CenteredCard subtitle={user?.displayName ? `Welcome back, ${user.displayName}` : 'Welcome back'} cardRef={cardRef}>
       <h2 style={heading}>Unlock your journal</h2>
       <p style={lead}>Your entries are encrypted. Enter your passphrase to open them.</p>
       <form style={form} onSubmit={(e) => { e.preventDefault(); run(() => unlock(passphrase, keep)); }}>

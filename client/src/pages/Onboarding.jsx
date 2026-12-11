@@ -6,6 +6,7 @@ import { userAPI, errorMessage } from '../api';
 import Spinner from '../components/Spinner';
 import LegacyLinkCard from '../components/LegacyLinkCard';
 import { logo } from '@/assets';
+import { useSwapMotion, byOrder } from '@/hooks/useOriginMotion';
 
 const JOURNALING_GOALS = [
   { id: 'track-mood',       label: 'Track my mood',         icon: '📊' },
@@ -34,6 +35,7 @@ export default function Onboarding() {
 
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
+  const stepRef = useSwapMotion(step, byOrder);
 
   const [form, setForm] = useState({
     displayName: user?.displayName || '',
@@ -117,7 +119,7 @@ export default function Onboarding() {
           </p>
         </div>
 
-        <div className="card" style={{ padding: 40 }}>
+        <div ref={stepRef} className="card" style={{ padding: 40 }}>
           {/* ── STEP 1: Welcome ── */}
           {step === 1 && (
             <>

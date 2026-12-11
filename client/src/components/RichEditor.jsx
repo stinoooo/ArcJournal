@@ -14,6 +14,7 @@ import TaskItem from '@tiptap/extension-task-item';
 import TextAlign from '@tiptap/extension-text-align';
 import { format } from 'date-fns';
 import { logo } from '@/assets';
+import { useOriginMotion } from '@/hooks/useOriginMotion';
 
 // ─── Inline SVG comment icon (replaces comment.png dependency) ──────────────
 const CommentIconSVG = ({ size = 14, color = 'currentColor' }) => (
@@ -90,13 +91,15 @@ const HIGHLIGHTS = [
 // ─── Colour swatch popup ─────────────────────────────────────────────────────
 function ColorPopup({ items, onPick, onClose }) {
   const ref = useRef();
+  const motionRef = useOriginMotion('popup');
+  const setRef = useCallback((el) => { ref.current = el; motionRef(el); }, [motionRef]);
   useEffect(() => {
     const h = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); };
     document.addEventListener('mousedown', h);
     return () => document.removeEventListener('mousedown', h);
   }, [onClose]);
   return (
-    <div ref={ref} style={{
+    <div ref={setRef} style={{
       position: 'absolute', top: 32, left: 0, zIndex: 300,
       background: 'var(--surface)', border: '1px solid var(--border)',
       borderRadius: 8, padding: 8, display: 'flex', flexWrap: 'wrap',
@@ -133,6 +136,7 @@ const RichEditor = forwardRef(function RichEditor(
   const [savedSel,        setSavedSel]        = useState(null);
   const [activeColor,     setActiveColor]     = useState(null);
   const [activeHighlight, setActiveHighlight] = useState(null);
+  const commentBarRef = useOriginMotion('popup'); // grows from the comment button
 
   const editor = useEditor({
     extensions: [
@@ -344,7 +348,7 @@ const RichEditor = forwardRef(function RichEditor(
 
       {/* ── Comment input bar ── */}
       {showCommentInput && (
-        <div style={{
+        <div ref={commentBarRef} style={{
           padding: '8px 14px',
           background: 'rgba(255,209,102,0.07)',
           borderBottom: '1px solid rgba(255,209,102,0.2)',

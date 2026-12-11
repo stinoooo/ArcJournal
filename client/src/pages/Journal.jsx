@@ -13,6 +13,7 @@ import CommentsSidebar from '../components/CommentsSidebar';
 import Spinner from '../components/Spinner';
 import { isDateBirthday } from '../utils/birthday';
 import { logo } from '@/assets';
+import { useOriginMotion, useSwapMotion } from '@/hooks/useOriginMotion';
 
 const today = format(new Date(), 'yyyy-MM-dd');
 const DOW = ['Su','Mo','Tu','We','Th','Fr','Sa'];
@@ -64,6 +65,10 @@ export default function Journal() {
   const [deleteModal, setDeleteModal] = useState(null);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [search, setSearch] = useState('');
+  // Bumped when the user picks another entry (or starts a new one): the detail pane swaps in from the list side.
+  const [paneTick, setPaneTick] = useState(0);
+  const paneRef = useSwapMotion(paneTick, 'left');
+  const shareMenuRef = useOriginMotion('popup');
 
   // ── Load month entries (calendar dots) ──────────────────
   const loadMonth = useCallback(async (m) => {
@@ -100,6 +105,7 @@ export default function Journal() {
 
   // ── Open entry (read-only by default) ───────────────────
   const openEntry = (entry) => {
+    if (entry._id !== selectedEntry?._id) setPaneTick(t => t + 1);
     setSelectedEntry(entry);
     setIsNewEntry(false);
     setIsEditing(false); // start in read-only mode
@@ -124,6 +130,7 @@ export default function Journal() {
 
   // ── Start new entry ──────────────────────────────────────
   const startNew = () => {
+    setPaneTick(t => t + 1);
     setSelectedEntry(null);
     setIsNewEntry(true);
     setIsEditing(true); // new entries start in edit mode
@@ -338,7 +345,7 @@ export default function Journal() {
 
       {/* ─── MAIN CONTENT ─── */}
       {showEditor ? (
-        <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden', minWidth:0 }}>
+        <div ref={paneRef} style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden', minWidth:0 }}>
           {/* Header bar */}
           <div style={{ padding:'8px 16px', borderBottom:'1px solid var(--border)',
             display:'flex', alignItems:'center', gap:10, background:'var(--bg)', flexShrink:0 }}>
@@ -404,7 +411,7 @@ export default function Journal() {
               <div style={{ position:'relative' }}>
                 <button className="btn btn-ghost" style={{ padding:'5px 9px', fontSize:12 }} onClick={()=>setShowShareMenu(v=>!v)}>↑</button>
                 {showShareMenu && (
-                  <div style={{ position:'absolute', top:34, right:0, background:'var(--surface)', border:'1px solid var(--border)',
+                  <div ref={shareMenuRef} style={{ position:'absolute', top:34, right:0, background:'var(--surface)', border:'1px solid var(--border)',
                     borderRadius:8, padding:6, zIndex:50, minWidth:155, boxShadow:'0 8px 24px rgba(0,0,0,0.4)' }}>
                     {[['📋 Copy text', exportText],['⬇ Export HTML', exportHTML]].map(([lbl,fn])=>(
                       <button key={lbl} onClick={fn} style={{ display:'block', width:'100%', textAlign:'left', padding:'8px 12px', background:'transparent', border:'none', color:'var(--text)', fontSize:13, cursor:'pointer', borderRadius:4 }}

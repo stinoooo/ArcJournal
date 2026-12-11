@@ -2,7 +2,7 @@ import React from 'react';
 import { logo } from '@/assets';
 
 // The centered, logo-topped card used by sign-in and the journal lock screens.
-export default function CenteredCard({ subtitle = 'Your daily reflection space', maxWidth = 440, children }) {
+export default function CenteredCard({ subtitle = 'Your daily reflection space', maxWidth = 440, cardRef, children }) {
   return (
     <div className="grid-bg" style={{
       height: '100%',
@@ -29,7 +29,7 @@ export default function CenteredCard({ subtitle = 'Your daily reflection space',
           <p style={{ color: 'var(--muted)', fontSize: 14, marginTop: 4 }}>{subtitle}</p>
         </div>
 
-        <div className="card" style={{ padding: 36 }}>{children}</div>
+        <div ref={cardRef} className="card" style={{ padding: 36 }}>{children}</div>
 
         <p style={{ textAlign: 'center', marginTop: 24, fontSize: 12, color: 'var(--muted)', opacity: 0.8, letterSpacing: '0.04em' }}>
           Part of Arcnode

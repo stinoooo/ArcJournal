@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import api from '../api';
+import { useOriginMotion, useSwapMotion } from '@/hooks/useOriginMotion';
 
 const SEVERITY_CONFIG = {
   notice:  { color: '#3b82f6', bg: '#1a2a3a', border: '#3b82f6', icon: 'ℹ️', label: 'Notice',  title: 'A notice has been placed on your account' },
@@ -10,6 +11,9 @@ const SEVERITY_CONFIG = {
 export default function WarningModal({ warnings, onDismiss }) {
   const [index, setIndex]   = useState(0);
   const [loading, setLoading] = useState(false);
+  const panelRef = useOriginMotion('dialog');
+  // The next warning comes in from the right, like a next step.
+  const stepRef = useSwapMotion(index, 'right');
 
   if (!warnings?.length) return null;
 
@@ -35,13 +39,14 @@ export default function WarningModal({ warnings, onDismiss }) {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999, backdropFilter: 'blur(4px)' }}>
-      <div style={{ width: 460, maxWidth: '95vw', background: sc.bg, border: `1px solid ${sc.border}`, borderRadius: 16, overflow: 'hidden', boxShadow: `0 0 60px ${sc.color}30` }}>
+    <div data-origin-root style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999 }}>
+      <div data-origin-backdrop style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }} />
+      <div ref={panelRef} style={{ position: 'relative', width: 460, maxWidth: '95vw', background: sc.bg, border: `1px solid ${sc.border}`, borderRadius: 16, overflow: 'hidden', boxShadow: `0 0 60px ${sc.color}30` }}>
 
         {/* Top accent bar */}
         <div style={{ height: 4, background: sc.color, opacity: 0.8 }} />
 
-        <div style={{ padding: 28 }}>
+        <div ref={stepRef} style={{ padding: 28 }}>
           {/* Counter */}
           {warnings.length > 1 && (
             <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 16, letterSpacing: '0.06em' }}>
