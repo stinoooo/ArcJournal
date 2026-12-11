@@ -29,7 +29,7 @@ export default function CommentsSidebar({ comments = [], activeCommentId, onComm
         flexShrink: 0,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <img src="comment.png" alt="" style={{ width: 16, height: 16, objectFit: 'contain' }}
+          <img src="comment.webp" alt="" style={{ width: 16, height: 16, objectFit: 'contain' }}
             onError={(e) => { e.currentTarget.style.display = 'none'; }} />
           <span style={{
             fontFamily: 'var(--font-display)',

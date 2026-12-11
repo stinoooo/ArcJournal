@@ -277,7 +277,7 @@ export default function Journal() {
                     {format(day,'d')}
                   </span>
                   {hasEntry && <div style={{ width:3,height:3,borderRadius:'50%',background:'var(--accent)',opacity:0.7 }} />}
-                  {isBday && <img src="birthday.png" alt="" style={{width:7,height:7,objectFit:'contain'}} onError={e=>{e.currentTarget.style.display='none'}} />}
+                  {isBday && <img src="birthday.webp" alt="" style={{width:7,height:7,objectFit:'contain'}} onError={e=>{e.currentTarget.style.display='none'}} />}
                 </button>
               );
             })}

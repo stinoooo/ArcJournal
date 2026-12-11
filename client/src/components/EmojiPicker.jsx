@@ -1,9 +1,7 @@
 import React from 'react';
 import { logo } from '@/assets';
 
-// Local PNG emotion assets from assets/emotions/
-// Place these files in: assets/emotions/{name}.png
-// AND copy them to: client/public/emotions/{name}.png
+// Emotion images live in client/public/emotions/{name}.webp.
 export const EMOTIONS = [
   { name: 'happy',       label: 'Happy',       color: '#FFD166' },
   { name: 'loved',       label: 'Loved',       color: '#FF6B9D' },
@@ -16,7 +14,7 @@ export const EMOTIONS = [
 ];
 
 export function emotionImageSrc(name) {
-  return `emotions/${name}.png`;
+  return `emotions/${name}.webp`;
 }
 
 export function emotionLabel(name) {
