@@ -18,13 +18,16 @@ function createApp({ auth, corsOrigins = [] }) {
   app.disable('x-powered-by');
 
   app.use(helmet());
-  // The desktop app is served from app://arcjournal. Browsers in development
-  // use the Vite server. ArcJournal 1.x loads from file://, so its requests
-  // carry Origin "file://" or "null": /auth answers those too, so a 1.x app
-  // gets the "download 2.0" message instead of a failed preflight. Every
-  // route needs a Bearer token and no route uses cookies.
-  app.use('/auth', cors({ origin: ['app://arcjournal', 'file://', 'null', ...corsOrigins] }));
-  app.use(cors({ origin: ['app://arcjournal', ...corsOrigins] }));
+  // The desktop app is served from tauri://localhost (macOS, Linux) or
+  // http://tauri.localhost (Windows); the Electron 2.x builds, still running
+  // until they update, from app://arcjournal. Browsers in development use the
+  // Vite server. ArcJournal 1.x loads from file://, so its requests carry
+  // Origin "file://" or "null": /auth answers those too, so a 1.x app gets the
+  // "download 2.0" message instead of a failed preflight. Every route needs a
+  // Bearer token and no route uses cookies.
+  const appOrigins = ['tauri://localhost', 'http://tauri.localhost', 'app://arcjournal'];
+  app.use('/auth', cors({ origin: [...appOrigins, 'file://', 'null', ...corsOrigins] }));
+  app.use(cors({ origin: [...appOrigins, ...corsOrigins] }));
   app.use(rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
   // Sealed entries with attachments can be several megabytes; nothing else
   // comes close. /entries parses its own large bodies, after the token is
