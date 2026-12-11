@@ -6,7 +6,8 @@ import { readFileSync } from 'fs';
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8'));
 const DEFAULT_API = 'https://arcjournal-production.up.railway.app';
 
-// The packaged app only talks to its own files and the ArcJournal API.
+// The packaged app only talks to its own files, the ArcJournal API and the
+// Tauri shell (IPC: ipc: on macOS/Linux, http://ipc.localhost on Windows).
 function contentSecurityPolicy(apiUrl) {
   const policy = [
     "default-src 'self'",
@@ -14,7 +15,7 @@ function contentSecurityPolicy(apiUrl) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    `connect-src 'self' ${new URL(apiUrl).origin}`,
+    `connect-src 'self' ipc: http://ipc.localhost ${new URL(apiUrl).origin}`,
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",
@@ -42,6 +43,10 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'dist',
+      // macOS 12.0 ships WebKit 15 (Safari 15), the oldest webview ArcJournal
+      // runs in (tauri.conf.json minimumSystemVersion). WebView2 and
+      // WebKitGTK are newer.
+      target: ['safari15', 'chrome107'],
       emptyOutDir: true,
       // The editor (tiptap) only loads with the Journal page; see App.jsx.
       chunkSizeWarningLimit: 600,

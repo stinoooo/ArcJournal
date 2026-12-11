@@ -112,8 +112,8 @@ function MigrationNotice() {
         Encrypted {migration.count} older {migration.count === 1 ? 'entry' : 'entries'}. An unencrypted backup was saved
         to {migration.backup}. Delete it once you have checked your journal.
       </span>
-      {window.electronAPI?.platform !== 'browser' && (
-        <button className="btn btn-ghost" style={small} onClick={() => window.electronAPI.backups.reveal(migration.backup)}>Show file</button>
+      {window.arcjournal?.platform !== 'browser' && (
+        <button className="btn btn-ghost" style={small} onClick={() => window.arcjournal.backups.reveal(migration.backup)}>Show file</button>
       )}
       <button className="btn btn-ghost" style={small} onClick={dismissMigration}>Done</button>
     </div>

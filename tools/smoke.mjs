@@ -1,17 +1,19 @@
-// Launches the built app, waits for the first screen and checks it rendered
-// without errors. Needs `npm run build` first. Usage: node tools/smoke.mjs [executable]
+// Launches the built app (Windows: WebView2), waits for the first screen and
+// checks it rendered without errors. Needs `npm run package` first.
+// Usage: node tools/smoke.mjs [executable]
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { createRequire } from 'node:module';
 
-const require = createRequire(import.meta.url);
-const exe = process.argv[2] || require('electron');
-const args = process.argv[2] ? [] : ['.'];
-const port = 9333;
+const exe = process.argv[2] || fileURLToPath(new URL('../src-tauri/target/release/arcjournal.exe', import.meta.url));
+// A free port, so the check never attaches to another browser's debugger.
+const port = await new Promise((resolve) => {
+  const srv = createServer().listen(0, '127.0.0.1', () => { const { port: p } = srv.address(); srv.close(() => resolve(p)); });
+});
 
-const child = spawn(exe, [...args, `--remote-debugging-port=${port}`], {
-  cwd: new URL('..', import.meta.url),
-  env: { ...process.env, NODE_ENV: 'production', ELECTRON_ENABLE_LOGGING: '1' },
+const child = spawn(exe, [], {
+  env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = '';
@@ -37,7 +39,7 @@ try {
     await sleep(500);
     try {
       const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-      page = targets.find((t) => t.type === 'page');
+      page = targets.find((t) => t.type === 'page' && /tauri\.localhost/.test(t.url));
     } catch { /* not up yet */ }
   }
   if (!page) throw new Error('No window appeared');
@@ -51,7 +53,7 @@ try {
   const info = await evaluate(ws, `JSON.stringify({
     url: location.href,
     csp: document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || null,
-    bridge: Object.keys(window.electronAPI || {}),
+    bridge: Object.keys(window.arcjournal || {}),
     node: typeof require,
     font: getComputedStyle(document.body).fontFamily,
   })`);

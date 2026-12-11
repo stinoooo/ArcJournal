@@ -11,7 +11,7 @@ export function AuthProvider({ children }) {
 
   const loadUser = useCallback(async () => {
     try {
-      const signedIn = await window.electronAPI?.auth.isSignedIn();
+      const signedIn = await window.arcjournal?.auth.isSignedIn();
       if (!signedIn) { setUser(null); return; }
       const res = await authAPI.me();
       setUser(res.data.user);
@@ -34,14 +34,14 @@ export function AuthProvider({ children }) {
 
   // Opens arcnode.dev in the browser and resolves once the user approved.
   const signIn = async () => {
-    await window.electronAPI.auth.signIn();
+    await window.arcjournal.auth.signIn();
     setLoading(true);
     await loadUser();
   };
 
   const logout = async () => {
     setJournalKey(null);
-    await window.electronAPI?.auth.signOut();
+    await window.arcjournal?.auth.signOut();
     setUser(null);
   };
 
