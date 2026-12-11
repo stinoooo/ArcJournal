@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { logo } from '@/assets';
+import { useOriginMotion } from '@/hooks/useOriginMotion';
 
 export default function CommentsSidebar({ comments = [], activeCommentId, onCommentClick, onCommentHover, onDeleteComment }) {
   const [search, setSearch] = useState('');
+  const panelRef = useOriginMotion('edge', { edge: 'right' });
 
   const filtered = comments.filter(c =>
     !search || c.text.toLowerCase().includes(search.toLowerCase()) ||
@@ -11,7 +13,7 @@ export default function CommentsSidebar({ comments = [], activeCommentId, onComm
   );
 
   return (
-    <div style={{
+    <div ref={panelRef} style={{
       width: 280,
       flexShrink: 0,
       background: 'var(--surface)',

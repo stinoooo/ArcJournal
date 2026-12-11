@@ -4,6 +4,7 @@ import { useToast } from '../context/ToastContext';
 import { userAPI, errorMessage } from '../api';
 import Spinner from './Spinner';
 import { ErrorNote } from './CenteredCard';
+import { useOriginMotion } from '@/hooks/useOriginMotion';
 
 /**
  * ArcJournal 1.x had its own accounts. This brings an old journal into the
@@ -18,6 +19,7 @@ export default function LegacyLinkCard({ onLinked }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const formRef = useOriginMotion('popup');
 
   const submit = async (e) => {
     e.preventDefault();
@@ -46,7 +48,7 @@ export default function LegacyLinkCard({ onLinked }) {
   }
 
   return (
-    <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16, border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}>
+    <form ref={formRef} onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16, border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}>
       <p style={{ fontSize: 14, color: 'var(--muted)', lineHeight: 1.5 }}>
         Sign in with your old ArcJournal email or username and password, once. Your entries, settings and
         standing move into this Arcnode account and the old account is closed.

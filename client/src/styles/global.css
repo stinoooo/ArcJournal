@@ -274,11 +274,6 @@ label {
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes slideIn {
-  from { opacity: 0; transform: translateX(-10px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
 .fade-in {
   animation: fadeIn 0.3s ease forwards;
 }
@@ -493,3 +488,8 @@ label {
   50% { opacity: 1; }
 }
 .autosave-pulse { animation: savePulse 1s ease infinite; }
+
+/* Surfaces opened by the user animate via lib/origin-motion.js, which has its own reduced-motion handling. */
+@media (prefers-reduced-motion: reduce) {
+  .fade-in, .autosave-pulse { animation: none; }
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useOriginMotion, useSwapMotion, byOrder } from '@/hooks/useOriginMotion';
 import api from '../api';
 
 // Arcnode accounts have no username; 1.x accounts that were never linked still do.
@@ -157,6 +158,8 @@ function OverviewTab() {
 }
 
 // ── User detail drawer ────────────────────────────────────────
+const DRAWER_TABS = ['overview','warnings','history','actions'];
+
 function UserDrawer({ userId, onClose, onAction }) {
   const [data, setData]       = useState(null);
   const [statsData, setStats] = useState(null);
@@ -177,6 +180,9 @@ function UserDrawer({ userId, onClose, onAction }) {
   const [warnRIdx, setWarnRIdx]     = useState(0);
   const [warnCustom, setWarnCustom] = useState('');
   const [warnNote, setWarnNote]     = useState('');
+  const drawerRef = useOriginMotion('edge', { edge: 'right' });
+  const tabRef = useSwapMotion(DRAWER_TABS.indexOf(tab), byOrder);
+  const actionFormRef = useOriginMotion('popup');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -237,11 +243,11 @@ function UserDrawer({ userId, onClose, onAction }) {
   ];
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex' }} onClick={onClose}>
+    <div data-origin-root style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex' }} onClick={onClose}>
       {/* Backdrop */}
-      <div style={{ flex: 1, background: 'rgba(0,0,0,0.5)' }} />
+      <div data-origin-backdrop style={{ flex: 1, background: 'rgba(0,0,0,0.5)' }} />
       {/* Drawer */}
-      <div onClick={e => e.stopPropagation()} style={{ width: 560, background: 'var(--surface)', borderLeft: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+      <div ref={drawerRef} onClick={e => e.stopPropagation()} style={{ width: 560, background: 'var(--surface)', borderLeft: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -294,7 +300,7 @@ function UserDrawer({ userId, onClose, onAction }) {
 
             {/* Tabs */}
             <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', padding: '0 24px', flexShrink: 0 }}>
-              {['overview','warnings','history','actions'].map(t => (
+              {DRAWER_TABS.map(t => (
                 <button key={t} onClick={() => setTab(t)} style={{
                   padding: '10px 14px', border: 'none', background: 'transparent', cursor: 'pointer',
                   fontSize: 14, color: tab === t ? 'var(--accent)' : 'var(--muted)',
@@ -304,7 +310,7 @@ function UserDrawer({ userId, onClose, onAction }) {
               ))}
             </div>
 
-            <div style={{ flex: 1, padding: '20px 24px', overflowY: 'auto' }}>
+            <div ref={tabRef} style={{ flex: 1, padding: '20px 24px', overflowY: 'auto' }}>
 
               {/* OVERVIEW */}
               {tab === 'overview' && (
@@ -406,7 +412,7 @@ function UserDrawer({ userId, onClose, onAction }) {
                   </div>
 
                   {action && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div ref={actionFormRef} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                       {/* Warning-specific form */}
                       {action === 'warn' && (
                         <>
@@ -594,6 +600,7 @@ function AppealsTab() {
   const [loading, setLoading] = useState(true);
   const [responding, setResponding] = useState(null);
   const [response, setResponse]     = useState('');
+  const respondRef = useOriginMotion('popup');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -632,7 +639,7 @@ function AppealsTab() {
             <p style={{ margin: '0 0 12px', fontSize: 14, lineHeight: 1.6 }}>{a.message}</p>
             {a.adminResponse && <div style={{ background: 'var(--surface)', borderRadius: 8, padding: '8px 12px', fontSize: 14, color: 'var(--muted)', marginBottom: 10 }}><strong>Response:</strong> {a.adminResponse}</div>}
             {a.status === 'pending' && (responding === a._id ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div ref={respondRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <textarea value={response} onChange={e => setResponse(e.target.value)} rows={2} placeholder="Response…"
                   style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontSize: 14, resize: 'vertical' }}
                 />
@@ -657,6 +664,7 @@ function AnnouncementsTab() {
   const [loading, setLoading]   = useState(true);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ title: '', message: '', type: 'info', dismissible: true, expiresAt: '' });
+  const formRef = useOriginMotion('popup');
 
   const load = async () => { setLoading(true); try { const { data } = await api.get('/admin/announcements'); setAnnouncements(data.announcements); } finally { setLoading(false); } };
   useEffect(() => { load(); }, []);
@@ -676,7 +684,7 @@ function AnnouncementsTab() {
         {creating ? '✕ Cancel' : '+ New Announcement'}
       </button>
       {creating && (
-        <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: 20, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div ref={formRef} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: 20, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <input type="text" placeholder="Title" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontSize: 14 }} />
           <textarea rows={3} placeholder="Message…" value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontSize: 14, resize: 'vertical' }} />
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -721,6 +729,7 @@ function AnnouncementsTab() {
 // ── Main ──────────────────────────────────────────────────────
 export default function AdminPanel() {
   const [tab, setTab] = useState('overview');
+  const contentRef = useSwapMotion(tab, (prev, next) => byOrder(TABS.findIndex(t => t.key === prev), TABS.findIndex(t => t.key === next)));
 
   const TABS = [
     { key: 'overview',       label: 'Overview',       icon: '◎' },
@@ -759,7 +768,7 @@ export default function AdminPanel() {
 
       {/* Tab content */}
       <div className="page">
-        <div className="page-inner" style={{ '--page-max': '1280px' }}>
+        <div ref={contentRef} className="page-inner" style={{ '--page-max': '1280px' }}>
           {tab === 'overview'      && <OverviewTab />}
           {tab === 'users'         && <UsersTab />}
           {tab === 'appeals'       && <AppealsTab />}
