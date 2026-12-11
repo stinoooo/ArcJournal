@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { entriesAPI } from '../api';
+import { entriesAPI } from '../lib/journal';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import EmojiPicker, { emotionImageSrc, emotionLabel } from '../components/EmojiPicker';

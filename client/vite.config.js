@@ -43,8 +43,8 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       emptyOutDir: true,
-      // Loaded from disk, so one bundle is fine.
-      chunkSizeWarningLimit: 1500,
+      // The editor (tiptap) only loads with the Journal page; see App.jsx.
+      chunkSizeWarningLimit: 600,
     },
     resolve: {
       alias: {

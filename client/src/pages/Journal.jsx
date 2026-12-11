@@ -3,7 +3,7 @@ import {
   format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth,
   parseISO, startOfWeek, endOfWeek, addMonths, subMonths,
 } from 'date-fns';
-import { entriesAPI } from '../api';
+import { entriesAPI } from '../lib/journal';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { emotionImageSrc, emotionLabel, emotionColor } from '../components/EmojiPicker';

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { format, subDays, parseISO, differenceInDays } from 'date-fns';
-import { statsAPI } from '../api';
+import { statsAPI } from '../lib/journal';
 import { emotionImageSrc, emotionLabel, emotionColor } from '../components/EmojiPicker';
 import Spinner from '../components/Spinner';
 import { useAuth } from '../context/AuthContext';

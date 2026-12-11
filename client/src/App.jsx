@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -14,13 +14,15 @@ import { useSwapMotion } from './hooks/useOriginMotion';
 import SignIn          from './pages/SignIn';
 import Onboarding      from './pages/Onboarding';
 import Dashboard       from './pages/Dashboard';
-import Journal         from './pages/Journal';
-import ArcStats        from './pages/ArcWrapped';
 import Settings        from './pages/Settings';
-import AdminPanel      from './pages/AdminPanel';
 import AccountStatus   from './pages/AccountStatus';
 import AccountStanding from './pages/AccountStanding';
 import Vault           from './pages/Vault';
+
+// Loaded when first opened: Journal carries the editor, the other two are rarely used.
+const Journal    = lazy(() => import('./pages/Journal'));
+const ArcStats   = lazy(() => import('./pages/ArcWrapped'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
 
 function LoadingScreen() {
   return (
@@ -198,12 +200,12 @@ export default function App() {
               </Route>
               <Route path="/app" element={<ProtectedLayout />}>
                 <Route index element={<Dashboard />} />
-                <Route path="journal"          element={<Journal />} />
-                <Route path="stats"            element={<ArcStats />} />
+                <Route path="journal"          element={<Suspense fallback={<LoadingScreen />}><Journal /></Suspense>} />
+                <Route path="stats"            element={<Suspense fallback={<LoadingScreen />}><ArcStats /></Suspense>} />
                 <Route path="settings"         element={<Settings />} />
                 <Route path="account-standing" element={<AccountStanding />} />
                 <Route element={<AdminRoute />}>
-                  <Route path="admin" element={<AdminPanel />} />
+                  <Route path="admin" element={<Suspense fallback={<LoadingScreen />}><AdminPanel /></Suspense>} />
                 </Route>
               </Route>
               <Route path="*" element={<Navigate to="/app" replace />} />
