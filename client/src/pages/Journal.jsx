@@ -375,7 +375,7 @@ export default function Journal() {
             {isEditing ? (
               <input type="text" placeholder="Title…" value={entryForm.title}
                 onChange={e=>setEntryForm(p=>({...p,title:e.target.value}))}
-                style={{ flex:1, fontFamily:'var(--font-display)', fontWeight:700, fontSize:15, background:'transparent', border:'none', padding:0, outline:'none' }} />
+                style={{ flex:1, fontFamily:'var(--font-display)', fontWeight:700, fontSize:15, background:'transparent', border:'none', padding:0 }} />
             ) : (
               <span style={{ flex:1, fontFamily:'var(--font-display)', fontWeight:700, fontSize:15,
                 whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
@@ -466,7 +466,7 @@ export default function Journal() {
                   )}
                   <button className="btn btn-primary" style={{ padding:'5px 14px', fontSize:13 }}
                     disabled={saving} onClick={()=>saveEntry(false)}>
-                    {saving ? <Spinner size={13} color="#0B1020" /> : isNewEntry ? 'Create' : 'Save'}
+                    {saving ? <Spinner size={13} color="var(--bg)" /> : isNewEntry ? 'Create' : 'Save'}
                   </button>
                 </>
               )}
