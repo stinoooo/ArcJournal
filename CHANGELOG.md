@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.2.0 (2026-12-11)
+
+### Changed
+
+- Things that open because you clicked now come out of what you clicked and go back into it
+  when they close. The delete confirmation grows from the delete button, the share menu and the
+  color menus in the editor unfold from their button, and the comments panel and the user panel
+  in the admin area slide in from the right edge.
+- Switching to another entry in the journal slides the new entry in from the list. Moving
+  between pages in the sidebar, onboarding steps, unlock screens, admin tabs and account
+  warnings also slides the new content in from the side you went.
+- Messages in the bottom right corner slide in from the right edge and leave the same way.
+- With reduced motion turned on in your system settings, all of this is a short fade and nothing
+  moves.
+
 ## 2.1.1 (2026-11-27)
 
 ### Changed
