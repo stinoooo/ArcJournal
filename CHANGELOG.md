@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **ArcJournal is much lighter.** The app no longer brings its own copy of Chromium: it uses the
+  web engine your system already has (WebView2 on Windows, WebKit on macOS and Linux). On Windows
+  the download shrinks from 156 MB to about 3 MB, and the window opens in under a second instead
+  of 14 to 47 seconds on our test computer. Memory use stays about the same. Details are in
+  [docs/performance.md](docs/performance.md).
+- **After this update, sign in and enter your passphrase once more.** The new app keeps them in
+  your system's keychain and cannot read the copy 2.x made. Your entries are on the server, so
+  nothing is lost, and the old copy is deleted after you sign in.
+- Windows: the installer is now `ArcJournal_<version>_x64-setup.exe`, for your user only. It
+  replaces the 2.x install. Your backups and settings stay where they are.
+- macOS 12 Monterey or later is needed. On Linux: Ubuntu 22.04, Debian 12 or a newer release,
+  with WebKitGTK 4.1.
+- Updates on every system are only installed when they are signed with the ArcJournal updater key.
+- The journal, stats and admin pages load when you open them, and pictures and fonts are smaller,
+  so the first screen appears sooner.
+
+### Fixed
+
+- Autosave works while you keep typing. It used to wait for 90 seconds without typing, and then
+  closed the editor. It now saves every 90 seconds, only when something changed, and leaves you in
+  the editor.
+- Keyboard users can see where they are: every button, link and field shows a clear ring when it
+  has focus, and the borders of text fields are easy to see.
+
+### Server
+
+- Accepts requests from the new app (`tauri://localhost` and `http://tauri.localhost`).
+
 ## 2.2.0 (2026-12-11)
 
 ### Changed

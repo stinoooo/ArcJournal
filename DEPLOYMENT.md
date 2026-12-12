@@ -7,8 +7,8 @@ The API is the `ArcJournal` service in the Arcnode project on Railway (region
 at [arcjournal-production.up.railway.app](https://arcjournal-production.up.railway.app/health).
 
 [`railway.json`](railway.json) and [`nixpacks.toml`](nixpacks.toml) install only the API with
-`npm ci --prefix server --omit=dev` (Electron and the rest of the desktop tooling at the root are
-never installed there), start `node server/index.js` and wait for `/health`.
+`npm ci --prefix server --omit=dev` (the desktop app's tooling at the root is never installed
+there), start `node server/index.js` and wait for `/health`.
 [`.dockerignore`](.dockerignore) keeps the desktop app out of the build. Railway reads the
 Node.js version from `engines` in the root `package.json`.
 
@@ -20,7 +20,7 @@ Node.js version from `engines` in the root `package.json`.
 | `ARCJOURNAL_CLIENT_ID` | The ArcJournal OAuth client ID from Backboard (below). |
 | `ARCNODE_ISSUER` | `https://backboard.arcnode.dev` (the default). |
 | `ARCNODE_JWKS_URL` | `https://backboard.arcnode.dev/.well-known/jwks.json` (the default). |
-| `CORS_ORIGINS` | Leave empty. The app's `app://arcjournal` origin is always allowed. |
+| `CORS_ORIGINS` | Leave empty. The app's own origins (`tauri://localhost`, `http://tauri.localhost`, and `app://arcjournal` for 2.x) are always allowed. |
 | `JWT_SECRET` | Keep the existing value. It recognizes sessions saved by 1.x apps, so those apps are told to update. |
 
 `JWT_EXPIRES_IN` is no longer read and can be removed.
@@ -80,33 +80,103 @@ does not use it, so do not store it.
 
 ## Desktop releases
 
-1. Update the version in `package.json`, `client/package.json` and `server/package.json`, and
-   add the release to [`CHANGELOG.md`](CHANGELOG.md).
-2. Merge to `main`. Railway deploys the API.
-3. Tag the merge commit: `git tag v<version> && git push origin v<version>`.
-4. The [release workflow](.github/workflows/release.yml) builds Windows (Squirrel), macOS
-   (universal `.dmg` and `.zip`) and Linux (`.deb`, `.rpm`, `.zip`) and uploads them to a
-   draft release.
-5. Sign the checksums on the maintainer's computer: `node tools/sign-release.mjs v<version>`. It
-   signs the draft's `SHA256SUMS` with `%USERPROFILE%\.arcnode\arcjournal-release-key.pem`
-   (backed up on the key backup drive) and uploads `SHA256SUMS.sig`. macOS and Linux installs
-   only update from releases with a valid signature.
-6. Check the draft, then publish it.
+Every release is one step: **merge a release PR into `main`** (or push a tag `v<version>` that
+points at `main`). [`release.yml`](.github/workflows/release.yml) then builds Windows, macOS and
+Linux with Tauri, builds the bridge for 2.x installs, signs and checks everything, and publishes
+the GitHub release with `latest.json` last. Nothing is uploaded by hand.
 
-Updates are automatic once a release is published:
+### The release PR
 
-- Windows picks it up from [update.electronjs.org](https://github.com/electron/update.electronjs.org),
-  which reads the published GitHub releases.
-- macOS and Linux read the latest release from the GitHub API, download the file for their kind of
-  install (universal zip, Linux zip, `.deb` or `.rpm`), and only apply it when its SHA-256 matches
-  `SHA256SUMS`, which the release workflow adds after the builds. A release without `SHA256SUMS`
-  is offered as a download link instead. See [`electron/updates.js`](electron/updates.js).
+1. Set the version in `package.json`, `client/package.json`, `server/package.json` and
+   `src-tauri/Cargo.toml` (then `cargo check --manifest-path src-tauri/Cargo.toml` updates
+   `Cargo.lock`). `tauri.conf.json` reads it from `package.json`.
+2. Rename `## Unreleased` in [`CHANGELOG.md`](CHANGELOG.md) to `## <version> (<date>)`. That
+   section becomes the release notes and the text in the app's update banner.
+3. Merge it. The workflow stops early with a clear message when a version or the changelog
+   section is missing, and does nothing when that version is already released.
 
-The arcnode.dev downloads page resolves the latest release itself through
-`/api/download/arcjournal`.
+If a run fails, fix the cause and run the workflow again from the Actions tab; it replaces the
+unfinished draft. A published release cannot be taken back from people who already updated, so
+fix forward with a higher patch version. Deleting a bad release stops others from getting it.
+
+### What it publishes, and who uses it
+
+| File | For |
+| --- | --- |
+| `ArcJournal_<v>_x64-setup.exe` (+ `.sig`) | Windows installer and updates. |
+| `ArcJournal_<v>_universal.dmg`, `ArcJournal_<v>_universal.app.tar.gz` (+ `.sig`) | macOS install and updates. |
+| `arcjournal_<v>_amd64.deb`, `arcjournal-<v>-1.x86_64.rpm`, `ArcJournal_<v>_amd64.AppImage` (+ `.sig`) | Linux install and updates. The `.deb` and `.rpm` replace the 2.x package `arcjournal`. |
+| `latest.json` | The updater's manifest, read from `releases/latest/download/latest.json`. |
+| `ArcJournal-darwin-universal-<v>.zip`, `ArcJournal-linux-x64-<v>.zip` | 2.x updaters on macOS and the Linux zip. |
+| `RELEASES`, `arcjournal-2.2.0-full.nupkg` | 2.x updaters on Windows (the bridge, below). |
+| `SHA256SUMS`, `SHA256SUMS.sig` | The checksums every 2.x updater verifies. |
+
+### Signing keys
+
+| Key | Where | Public half |
+| --- | --- | --- |
+| Updater key (minisign, no password). Signs every Tauri update. | `%USERPROFILE%\.arcnode\arcjournal-updater.key` | `plugins.updater.pubkey` in `src-tauri/tauri.conf.json` |
+| Release key (Ed25519). Signs `SHA256SUMS` for 2.x installs. | `%USERPROFILE%\.arcnode\arcjournal-release-key.pem` | `tools/release-lib.mjs` |
+
+Keep both on the key backup drive and never in the repository. Losing the updater key means
+installed apps can no longer update themselves. To replace it, publish one release signed with
+the old key that contains the new public key.
+
+### One-time setup on GitHub
+
+1. Create an environment named `release` (Settings, Environments). Limit it to the branch
+   `main` and tags `v*`. The release jobs are the only ones that can read its secrets; pull
+   requests never can.
+2. Put the two keys in that environment. Run these in PowerShell; `gh` reads the files itself,
+   so nothing is shown:
+
+   ```powershell
+   cmd /c "gh secret set TAURI_SIGNING_PRIVATE_KEY --env release --repo stinoooo/ArcJournal < %USERPROFILE%\.arcnode\arcjournal-updater.key"
+   cmd /c "gh secret set ARCJOURNAL_RELEASE_KEY_PEM --env release --repo stinoooo/ArcJournal < %USERPROFILE%\.arcnode\arcjournal-release-key.pem"
+   ```
+
+   The updater key has no password, so `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` stays unset.
+3. Protect `main` and tags `v*`, so only a merged pull request can start a release.
+4. Push the bridge branch once: `git push -u origin release/electron-bridge`.
+
+### Moving 2.x installs over (the bridge)
+
+ArcJournal 2.x on Windows updates through Squirrel and
+[update.electronjs.org](https://github.com/electron/update.electronjs.org), which only installs
+Squirrel packages and cannot run the new NSIS installer. The branch `release/electron-bridge`
+holds one last Electron version, 2.2.0. Its updater skips Squirrel: it finds the newest
+`ArcJournal_<v>_x64-setup.exe`, checks it against the signed `SHA256SUMS`, and on **Restart to
+update** runs it and quits. The new installer then silently removes the Squirrel install
+(`%LOCALAPPDATA%\arcjournal`); it never touches the data in `%APPDATA%\ArcJournal`.
+
+`release.yml` rebuilds the bridge with every release and attaches its `RELEASES` and
+`arcjournal-2.2.0-full.nupkg`, because update.electronjs.org only looks at the newest release:
+
+- **Windows 2.0 and 2.1** go to 2.2.0 (Squirrel, in the background), then to the new app.
+- **macOS 2.x** goes straight to the new app, from `ArcJournal-darwin-universal-<v>.zip`.
+- **Linux 2.x** goes straight to the new app, from the `.deb`, `.rpm` or zip. After a `.deb` or
+  `.rpm` update, open the new app from the menu once: the old program file is gone.
+
+The 2.x sign-in and passphrase are protected by Electron's own keychain entry, which the new app
+cannot read. People sign in once in their browser and enter their passphrase once; then the old
+secrets folder is deleted. Entries are on the server, so nothing is lost.
+
+First release with Tauri, in this order:
+
+1. Do the one-time setup above.
+2. Merge the Tauri port without a version bump. Railway deploys the API, which now accepts the
+   new app's origins. Check `/health`, and that the release workflow did nothing.
+3. Install the Windows build from that pull request's CI run on a spare account or virtual
+   machine that has ArcJournal 2.x. Check that 2.x is gone and your journal opens.
+4. Merge the release PR. When the workflow is done, check that a 2.1.1 install updates to 2.2.0
+   and then to the new version.
+5. Update the download page on arcnode.dev (requirements, file names, sizes).
+
+Keep the bridge and the 2.x files in every release until nobody runs 2.x any more. Then remove
+the `bridge` job, the zips, `RELEASES` and the release key together.
 
 ### macOS signing
 
 The macOS build is not signed or notarized yet, so Gatekeeper asks for confirmation on the
-first launch. Squirrel.Mac needs a signed app, so ArcJournal updates itself on macOS instead. Signing needs an Apple Developer
-account; Forge's `osxSign` and `osxNotarize` options in `forge.config.js` take it from there.
+first launch. Signing needs an Apple Developer account; Tauri reads the certificate and the
+notarization account from `APPLE_*` environment variables in the build step.
