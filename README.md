@@ -104,9 +104,10 @@ can write to (it does in Applications); `.deb` and `.rpm` updates ask for your p
 
 ### Coming from ArcJournal 2.x
 
-2.x updates to this version by itself. Sign in once more and enter your passphrase once: the new
-app keeps both in your system's keychain, where it cannot read the copy 2.x made. Your entries are
-stored on the server, so none are lost.
+2.x updates to this version by itself. On Windows it does so in two steps, so you are asked to
+restart twice, and you stay signed in. On macOS and Linux, sign in and enter your passphrase once
+more: the new app cannot read the copy 2.x kept there. Your entries are stored on the server, so
+none are lost.
 
 ## Known limitations
 

@@ -32,12 +32,15 @@ pub fn is_strong() -> bool {
     })
 }
 
-pub fn write(name: &str, value: &str) {
-    if is_strong() && entry(name).and_then(|e| e.set_password(value)).is_ok() {
+/// True when the value reached the credential store and survives a restart.
+pub fn write(name: &str, value: &str) -> bool {
+    let stored = is_strong() && entry(name).and_then(|e| e.set_password(value)).is_ok();
+    if stored {
         memory().remove(name);
     } else {
         memory().insert(name.into(), value.into());
     }
+    stored
 }
 
 pub fn read(name: &str) -> Option<String> {

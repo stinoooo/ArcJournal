@@ -4,6 +4,7 @@
 //! write backups to Documents, and update the app.
 mod auth;
 mod backups;
+mod electron;
 mod secrets;
 mod updates;
 
@@ -41,15 +42,6 @@ fn focus(app: &AppHandle) {
     }
 }
 
-/// The Electron builds kept their sign-in in <config>/ArcJournal/secrets,
-/// encrypted with a key this app cannot read. After the first sign-in here it
-/// is of no use, so it goes.
-fn forget_electron_secrets() {
-    if let Some(dir) = dirs::config_dir().map(|d| d.join("ArcJournal").join("secrets")) {
-        let _ = std::fs::remove_dir_all(dir);
-    }
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct BridgeInfo {
@@ -79,7 +71,7 @@ async fn auth_sign_in(app: AppHandle, auth: State<'_, auth::Auth>) -> Res<bool> 
             .map_err(|e| e.to_string())
     })
     .await?;
-    forget_electron_secrets();
+    electron::forget_secrets();
     Ok(true)
 }
 
@@ -173,9 +165,14 @@ pub fn run() {
         .setup(|app| {
             let nav = app.handle().clone();
             let popup = app.handle().clone();
+            electron::import_secrets();
+            // Only used on the first start: after that the window-state plugin knows.
+            let (width, height, maximized) =
+                electron::window_state().unwrap_or((1200.0, 800.0, false));
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("ArcJournal")
-                .inner_size(1200.0, 800.0)
+                .inner_size(width, height)
+                .maximized(maximized)
                 .min_inner_size(550.0, 600.0)
                 .background_color(tauri::window::Color(11, 16, 32, 255))
                 .theme(Some(tauri::Theme::Dark))

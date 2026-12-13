@@ -1,6 +1,6 @@
 [package]
 name = "arcjournal"
-version = "2.1.1"
+version = "2.2.0"
 description = "ArcJournal: private, end-to-end encrypted journaling. Part of Arcnode."
 authors = ["Arcnode <info@arcnode.dev>"]
 license = "MIT"
@@ -36,6 +36,11 @@ dirs = "6"
 # Windows Credential Manager, the macOS keychain, and on Linux the Secret
 # Service (with the kernel keyring as a cache).
 keyring = { version = "3", features = ["windows-native", "apple-native", "linux-native-sync-persistent", "crypto-rust"] }
+
+# Reads the sign-in ArcJournal 2.x stored with Electron's safeStorage.
+[target."cfg(windows)".dependencies]
+aes-gcm = "0.10"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
 
 [dev-dependencies]
 tempfile = "3"

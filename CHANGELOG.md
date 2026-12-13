@@ -9,9 +9,9 @@
   the download shrinks from 156 MB to about 3 MB, and the window opens in under a second instead
   of 14 to 47 seconds on our test computer. Memory use stays about the same. Details are in
   [docs/performance.md](docs/performance.md).
-- **After this update, sign in and enter your passphrase once more.** The new app keeps them in
-  your system's keychain and cannot read the copy 2.x made. Your entries are on the server, so
-  nothing is lost, and the old copy is deleted after you sign in.
+- **Updating from 2.x.** On Windows the update takes two restarts, and you stay signed in with your
+  journal unlocked as it was. On macOS and Linux, sign in and enter your passphrase once more: the
+  new app cannot read the copy 2.x kept there. Your entries are on the server, so nothing is lost.
 - Windows: the installer is now `ArcJournal_<version>_x64-setup.exe`, for your user only. It
   replaces the 2.x install. Your backups and settings stay where they are.
 - macOS 12 Monterey or later is needed. On Linux: Ubuntu 22.04, Debian 12 or a newer release,
