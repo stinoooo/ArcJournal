@@ -52,7 +52,10 @@ jobs:
             test "$(node -p "require('./$f').version")" = "$version" || { echo "$f is not at $version"; exit 1; }
           done
           test "$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)" = "$version" || { echo "src-tauri/Cargo.toml is not at $version"; exit 1; }
-          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          # Installs on the 2.9.0 bridge only move to something newer.
+          if [ "${version%%.*}" -lt 3 ]; then
+            echo "$version is an Electron version; this workflow releases 3.0.0 and later"; echo "release=false" >> "$GITHUB_OUTPUT"
+          elif gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "v$version is already released"; echo "release=false" >> "$GITHUB_OUTPUT"
           else
             grep -q "^## \[\?$version\]\?" CHANGELOG.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
@@ -151,7 +154,7 @@ jobs:
       contents: read
     steps:
       # ArcJournal 2.x on Windows updates through Squirrel, which only installs
-      # Squirrel packages. The bridge (Electron 2.2.0) is one: once installed,
+      # Squirrel packages. The bridge (Electron 2.9.0) is one: once installed,
       # it moves to the newest Tauri installer. See DEPLOYMENT.md.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -162,9 +165,9 @@ jobs:
           cache: npm
           cache-dependency-path: '**/package-lock.json'
       - run: npm ci && npm ci --prefix client
-      # The bridge is always 2.2.0: newer than every 2.1.x, older than 3.0.
+      # The bridge is always 2.9.0: newer than every other 2.x, older than 3.0.
       # Rebuilding it per release is fine; RELEASES names this exact nupkg.
-      - run: npm version 2.2.0 --no-git-tag-version --allow-same-version
+      - run: npm version 2.9.0 --no-git-tag-version --allow-same-version
       - run: npm run build
       - run: npx electron-forge make --targets @electron-forge/maker-squirrel
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

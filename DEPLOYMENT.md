@@ -108,7 +108,7 @@ fix forward with a higher patch version. Deleting a bad release stops others fro
 | `arcjournal_<v>_amd64.deb`, `arcjournal-<v>-1.x86_64.rpm`, `ArcJournal_<v>_amd64.AppImage` (+ `.sig`) | Linux install and updates. The `.deb` and `.rpm` replace the 2.x package `arcjournal`. |
 | `latest.json` | The updater's manifest, read from `releases/latest/download/latest.json`. |
 | `ArcJournal-darwin-universal-<v>.zip`, `ArcJournal-linux-x64-<v>.zip` | 2.x updaters on macOS and the Linux zip. |
-| `RELEASES`, `arcjournal-2.2.0-full.nupkg` | 2.x updaters on Windows (the bridge, below). |
+| `RELEASES`, `arcjournal-2.9.0-full.nupkg` | 2.x updaters on Windows (the bridge, below). |
 | `SHA256SUMS`, `SHA256SUMS.sig` | The checksums every 2.x updater verifies. |
 
 ### Signing keys
@@ -144,22 +144,24 @@ the old key that contains the new public key.
 ArcJournal 2.x on Windows updates through Squirrel and
 [update.electronjs.org](https://github.com/electron/update.electronjs.org), which only installs
 Squirrel packages and cannot run the new NSIS installer. The branch `release/electron-bridge`
-holds one last Electron version, 2.2.0. Its updater skips Squirrel: it finds the newest
+holds one last Electron version, 2.9.0: above any other 2.x, below 3.0.0, so the first Tauri
+release has to be 3.0.0 or later. Its updater skips Squirrel: it finds the newest
 `ArcJournal_<v>_x64-setup.exe`, checks it against the signed `SHA256SUMS`, and on **Restart to
 update** runs it and quits. The new installer then silently removes the Squirrel install
 (`%LOCALAPPDATA%\arcjournal`); it never touches the data in `%APPDATA%\ArcJournal`.
 
 `release.yml` rebuilds the bridge with every release and attaches its `RELEASES` and
-`arcjournal-2.2.0-full.nupkg`, because update.electronjs.org only looks at the newest release:
+`arcjournal-2.9.0-full.nupkg`, because update.electronjs.org only looks at the newest release:
 
-- **Windows 2.0 and 2.1** go to 2.2.0 (Squirrel, in the background), then to the new app.
+- **Windows 2.x** goes to 2.9.0 (Squirrel, in the background), then to the new app.
 - **macOS 2.x** goes straight to the new app, from `ArcJournal-darwin-universal-<v>.zip`.
 - **Linux 2.x** goes straight to the new app, from the `.deb`, `.rpm` or zip. After a `.deb` or
   `.rpm` update, open the new app from the menu once: the old program file is gone.
 
-The 2.x sign-in and passphrase are protected by Electron's own keychain entry, which the new app
-cannot read. People sign in once in their browser and enter their passphrase once; then the old
-secrets folder is deleted. Entries are on the server, so nothing is lost.
+On Windows the new app moves the 2.x sign-in, the remembered journal key and the window size over on
+its first start (`src-tauri/src/electron.rs`), then deletes the old secrets folder. If that fails, and
+on macOS and Linux, where Electron's key is guarded against other apps, people sign in once in their
+browser and enter their passphrase once. Entries are on the server, so nothing is lost.
 
 First release with Tauri, in this order:
 
@@ -168,7 +170,7 @@ First release with Tauri, in this order:
    new app's origins. Check `/health`, and that the release workflow did nothing.
 3. Install the Windows build from that pull request's CI run on a spare account or virtual
    machine that has ArcJournal 2.x. Check that 2.x is gone and your journal opens.
-4. Merge the release PR. When the workflow is done, check that a 2.1.1 install updates to 2.2.0
+4. Merge the release PR. When the workflow is done, check that a 2.2.0 install updates to 2.9.0
    and then to the new version.
 5. Update the download page on arcnode.dev (requirements, file names, sizes).
 
