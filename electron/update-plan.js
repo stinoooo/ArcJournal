@@ -33,13 +33,14 @@ function newer(a, b) {
 
 /**
  * How this copy was installed, which decides how it updates:
- * - squirrel: the Windows installer; Squirrel updates it in the background.
+ * - nsis: the Windows (Squirrel) install. This is the bridge release: it moves
+ *   to the ArcJournal 3 installer, which removes the Squirrel install itself.
  * - mac-app: an ArcJournal.app bundle; replaced with the new bundle.
  * - deb / rpm: a Linux package; the new package is installed with pkexec.
  * - portable: the Linux zip; its folder is replaced.
  */
 function installKind({ platform, execPath, exists }) {
-  if (platform === 'win32') return { kind: 'squirrel' };
+  if (platform === 'win32') return { kind: 'nsis' };
   if (platform === 'darwin') {
     const at = execPath.indexOf('.app/Contents/MacOS/');
     return at === -1 ? { kind: 'manual' } : { kind: 'mac-app', target: execPath.slice(0, at + 4) };
@@ -53,6 +54,7 @@ function installKind({ platform, execPath, exists }) {
 }
 
 const PATTERNS = {
+  nsis: (v) => new RegExp(`^ArcJournal_${v.replace(/\./g, '\\.')}_x64-setup\\.exe$`),
   'mac-app': (v) => new RegExp(`^ArcJournal-darwin-(universal|arm64|x64)-${v.replace(/\./g, '\\.')}\\.zip$`),
   portable: (v) => new RegExp(`^ArcJournal-linux-x64-${v.replace(/\./g, '\\.')}\\.zip$`),
   deb: (v) => new RegExp(`^arcjournal_${v.replace(/\./g, '\\.')}_amd64\\.deb$`),

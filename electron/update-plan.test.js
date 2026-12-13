@@ -11,7 +11,7 @@ test('compares versions numerically', () => {
 
 test('works out how this copy was installed', () => {
   const none = () => false;
-  assert.deepEqual(installKind({ platform: 'win32', execPath: 'C:\\x\\arcjournal.exe', exists: none }), { kind: 'squirrel' });
+  assert.deepEqual(installKind({ platform: 'win32', execPath: 'C:\\x\\arcjournal.exe', exists: none }), { kind: 'nsis' });
   assert.deepEqual(
     installKind({ platform: 'darwin', execPath: '/Applications/ArcJournal.app/Contents/MacOS/arcjournal', exists: none }),
     { kind: 'mac-app', target: '/Applications/ArcJournal.app' },
@@ -46,6 +46,19 @@ test('picks the release file for each kind of install', () => {
   assert.equal(pickAsset(assets, 'rpm', '2.1.0').name, 'arcjournal-2.1.0-1.x86_64.rpm');
   assert.equal(pickAsset(assets, 'deb', '2.2.0'), null);
   assert.equal(pickAsset(assets, 'manual', '2.1.0'), null);
+});
+
+test('the Windows bridge picks only the ArcJournal 3 installer', () => {
+  const assets = [
+    'ArcJournal_3.0.0_x64-setup.exe',
+    'ArcJournal_3.0.0_x64-setup.exe.sig',
+    'arcjournal-2.2.0-full.nupkg',
+    'RELEASES',
+    'ArcJournal-2.1.0-Setup.exe',
+  ].map((name) => ({ name }));
+  assert.equal(pickAsset(assets, 'nsis', '3.0.0').name, 'ArcJournal_3.0.0_x64-setup.exe');
+  assert.equal(pickAsset(assets, 'nsis', '3.0.1'), null);
+  assert.equal(pickAsset([{ name: 'ArcJournal_3.0.0_x64-setup.exe.zip' }], 'nsis', '3.0.0'), null);
 });
 
 test('reads sha256sum output', () => {

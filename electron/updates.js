@@ -1,8 +1,11 @@
 /**
  * Automatic updates from GitHub Releases, on every platform.
  *
- * - Windows: Squirrel downloads updates in the background from
- *   update.electronjs.org; they apply on restart.
+ * - Windows: this is the bridge release (2.9.0). Squirrel brought it here;
+ *   it now downloads the ArcJournal 3 installer, checks it against the
+ *   release's signed SHA256SUMS, and on restart runs it (passive, relaunching
+ *   the app). That installer uninstalls this Squirrel copy; data in
+ *   %APPDATA%\ArcJournal is left alone.
  * - macOS: the app is not signed, so Squirrel.Mac cannot be used. The app
  *   downloads the new universal zip itself, checks it against the release's
  *   SHA256SUMS, and swaps the .app bundle after it quits.
@@ -21,7 +24,7 @@ const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
-const { app, autoUpdater, shell } = require('electron');
+const { app, shell } = require('electron');
 const { repository } = require('../package.json');
 const { newer, installKind, pickAsset, parseSums, verifySums } = require('./update-plan');
 
@@ -129,10 +132,6 @@ async function checkGitHub() {
 
 function check() {
   if (!app.isPackaged || busy) return;
-  if (install.kind === 'squirrel') {
-    autoUpdater.checkForUpdates();
-    return;
-  }
   busy = true;
   checkGitHub()
     .catch((err) => {
@@ -146,13 +145,6 @@ function start(sendToRenderer) {
   send = sendToRenderer;
   if (!app.isPackaged) return;
   Object.assign(install, installKind({ platform: process.platform, execPath: process.execPath, exists: fs.existsSync }));
-  if (install.kind === 'squirrel') {
-    autoUpdater.setFeedURL({ url: `https://update.electronjs.org/${REPO}/${process.platform}-${process.arch}/${app.getVersion()}` });
-    autoUpdater.on('update-downloaded', (_e, _notes, name) => {
-      update({ version: String(name || '').replace(/^v/, ''), status: 'ready', ready: true, action: 'restart' });
-    });
-    autoUpdater.on('error', (err) => console.warn('[updates]', err.message));
-  }
   setTimeout(check, 10_000);
   setInterval(check, CHECK_EVERY);
 }
@@ -177,7 +169,6 @@ $4
 async function apply() {
   if (state?.status === 'manual' && state.url) return shell.openExternal(state.url);
   if (!state?.ready) return undefined;
-  if (install.kind === 'squirrel') return autoUpdater.quitAndInstall();
   if (!staged) return undefined;
 
   // Check the download again right before it is installed, in case anything
@@ -189,6 +180,11 @@ async function apply() {
     return undefined;
   }
 
+  if (staged.kind === 'nsis') {
+    // /P: passive (progress only), /R: start ArcJournal when done.
+    spawn(staged.from, ['/P', '/R'], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+    return app.quit();
+  }
   if (staged.kind === 'mac-app') {
     return swapAfterExit(install.target, staged.from, `xattr -dr com.apple.quarantine "$2" 2>/dev/null; open "$2"`);
   }
