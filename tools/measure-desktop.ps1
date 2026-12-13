@@ -14,13 +14,14 @@
   ready-to-show; Tauri: shown on page load), so "window visible" is the first
   paint of the UI, not an empty frame.
 
-  Run it signed out: the sign-in screen is what both builds show.
+  Run it signed out and leave the computer alone meanwhile: the window is real,
+  and signing in during a run signs the real account in.
 
 .EXAMPLE
   # Electron 2.x (keeps its profile out of the real %APPDATA%\ArcJournal)
   ./tools/measure-desktop.ps1 -Exe out\ArcJournal-win32-x64\arcjournal.exe -ExtraArgs "--user-data-dir=$env:TEMP\aj-measure"
   # Tauri
-  ./tools/measure-desktop.ps1 -Exe target\release\ArcJournal.exe
+  ./tools/measure-desktop.ps1 -Exe src-tauri\target\release\arcjournal.exe
 #>
 param(
   [Parameter(Mandatory)] [string] $Exe,
@@ -34,6 +35,7 @@ $Exe = (Resolve-Path $Exe).Path
 
 function Get-Tree([int] $RootId) {
   $all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, CreationDate
+  $own = [IO.Path]::GetFileName($Exe), 'msedgewebview2.exe'
   $born = @{}
   foreach ($p in $all) { $born[[int]$p.ProcessId] = $p.CreationDate }
   $ids = [System.Collections.Generic.HashSet[int]]::new()
@@ -41,9 +43,11 @@ function Get-Tree([int] $RootId) {
   do {
     $added = $false
     foreach ($p in $all) {
-      # Windows reuses process ids: a process whose parent exited can name a
-      # newer process as its "parent". A real child never predates its parent.
+      # Only the app's own processes: a browser opened by "Sign in" is a child
+      # too, and Stop-Tree must never close it. Windows also reuses process ids,
+      # so a real child never predates its parent.
       $parent = [int]$p.ParentProcessId
+      if ($p.Name -notin $own) { continue }
       if ($ids.Contains($parent) -and $p.CreationDate -ge $born[$parent] -and $ids.Add([int]$p.ProcessId)) { $added = $true }
     }
   } while ($added)
