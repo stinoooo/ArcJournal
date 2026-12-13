@@ -6,8 +6,8 @@
 
 - **ArcJournal is much lighter.** The app no longer brings its own copy of Chromium: it uses the
   web engine your system already has (WebView2 on Windows, WebKit on macOS and Linux). On Windows
-  the download shrinks from 156 MB to about 3 MB, and the window opens in under a second instead
-  of 14 to 47 seconds on our test computer. Memory use stays about the same. Details are in
+  the download shrinks from 156 MB to about 3 MB, and the window usually opens in under a second
+  instead of 14 to 47 seconds on our test computer. Memory use stays about the same. Details are in
   [docs/performance.md](docs/performance.md).
 - **Updating from 2.x.** On Windows the update takes two restarts, and you stay signed in with your
   journal unlocked as it was. On macOS and Linux, sign in and enter your passphrase once more: the
