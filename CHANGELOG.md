@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Confirmations and the passphrase windows work with the keyboard. Escape cancels, Tab stays inside
+  the window, and focus returns to the button that opened it. Screen readers announce the window and
+  its title. A new recovery key stays on screen when you press Escape, because it is shown only once.
+
 ## 2.2.0 (2026-12-11)
 
 ### Changed
