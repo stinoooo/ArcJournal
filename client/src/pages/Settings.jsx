@@ -285,7 +285,8 @@ export default function Settings() {
         <Modal isOpen title={newKey ? 'Your new recovery key' : 'New recovery key'}
           message={newKey ? 'Save it now. Your old recovery key no longer works.' : 'Your current recovery key stops working. Enter your passphrase to continue.'}
           confirmLabel={newKey ? 'I saved it' : security.busy ? 'Creating…' : 'Create new key'}
-          onConfirm={newKey ? closeSecurity : handleNewRecoveryKey} onCancel={closeSecurity}>
+          onConfirm={newKey ? closeSecurity : handleNewRecoveryKey} onCancel={closeSecurity}
+          closeOnEscape={!newKey /* the key is shown only once */}>
           {newKey ? <RecoveryKeyCard recoveryKey={newKey} /> : (
             <form onSubmit={handleNewRecoveryKey}>
               <label htmlFor="recovery-passphrase">Passphrase</label>
