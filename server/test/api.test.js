@@ -33,7 +33,8 @@ const vault = (n = 1) => ({
 const today = () => new Date().toISOString().slice(0, 10);
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
+  // The default is 10 seconds, which a busy computer does not always make.
+  mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 60_000 } });
   await mongoose.connect(mongo.getUri());
   app = createApp({ auth });
 });
