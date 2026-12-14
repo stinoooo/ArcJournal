@@ -12,8 +12,10 @@ Chromium. This page records what that changed, measured the same way before and 
 - **Builds:** before = Electron 45, ArcJournal 2.1.1 (`electron-forge package` / `make`).
   After = Tauri 2, release profile (`opt-level = "s"`, LTO, one codegen unit, stripped),
   `npx tauri build --bundles nsis`. Same front end apart from the changes listed below.
-- **Dates:** launch and memory in the night of 11 to 12 December 2026. Sizes on 13 December, from the code that also
-  has the 2.2.0 animations, the keyboard fix for dialogs and the import of the 2.x sign-in.
+- **Dates:** launch and memory in the night of 11 to 12 December 2026, with an older Tauri build on a
+  busy computer. They were not measured again on the final code. Sizes are from 13 December, from the
+  code that also has the 2.2.0 animations, the keyboard fix for dialogs and the import of the 2.x
+  sign-in.
 - **Script:** [`tools/measure-desktop.ps1`](../tools/measure-desktop.ps1), 5 runs per build.
   Each run starts the app cold (no copy running), times `Start-Process` until the app has a
   visible main window, waits 30 seconds, then sums "Working Set - Private" over the app process
@@ -34,8 +36,8 @@ Chromium. This page records what that changed, measured the same way before and 
 | --- | --- | --- | --- |
 | Installer | 156,105,216 B (148.9 MiB, Squirrel `Setup.exe`) | 3,266,695 B (3.1 MiB, NSIS) | < 10 MB: met |
 | Installed program | 375,969,361 B (358.6 MiB) | 10,256,896 B (9.8 MiB, one `.exe`) | |
-| Cold launch to first paint, median | 23,906 ms | 627 ms | < 1 s: met |
-| Idle private memory, whole process tree, median | 82.3 MB (4 processes) | 80.6 MB (7 processes) | < 120 MB: met |
+| Cold launch to first paint, median (older Tauri build) | 23,906 ms | 627 ms | < 1 s: met |
+| Idle private memory, whole process tree, median (older Tauri build) | 82.3 MB (4 processes) | 80.6 MB (7 processes) | < 120 MB: met |
 | JavaScript loaded at start | 729,432 B (one bundle) | 345,857 B (+ 2,143 B bridge) | |
 | JavaScript in total | 729,432 B | 742,552 B, split into 9 files | |
 | Images shipped | 602,824 B (PNG) | 84,028 B (WebP) | |

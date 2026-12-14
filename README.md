@@ -23,7 +23,7 @@
   comments on your own text, attachments and the last ten versions of every entry.
 - **A calendar** of every day you wrote, with search and several entries per day.
 - **Stats**: streaks, words written, grade and mood trends, your busiest days and months.
-- **End-to-end encryption.** Everything you write in 2.0 is encrypted on your computer before
+- **End-to-end encryption.** Everything you write is encrypted on your computer before
   it leaves it, so the server stores it only as ciphertext and nobody else can read it, including
   Arcnode. See [1.x journals](#coming-from-arcjournal-1x) for the one exception.
 - **One Arcnode account** to sign in, with the passkeys and two-factor authentication you
@@ -73,8 +73,8 @@ unencrypted backup to `Documents/ArcJournal backups`, and then, on your computer
 every encrypted entry decrypts to exactly the original before the plaintext on the server is
 replaced. If it is interrupted, it continues on the next unlock.
 
-Entries written in 2.0 are only ever stored encrypted. Two exceptions apply to journals
-from ArcJournal 1.x: entries you have not opened in 2.0 yet stay in plaintext on the server
+Entries written in 2.0 or later are only ever stored encrypted. Two exceptions apply to journals
+from ArcJournal 1.x: entries you have not opened since 2.0 stay in plaintext on the server
 until you do, and when they are encrypted the server keeps a plaintext safety copy of each one
 for 90 days (so a failed migration can be undone), then deletes it. Deleting an entry or your
 journal deletes its copy straight away. See [DEPLOYMENT.md](DEPLOYMENT.md).
@@ -104,17 +104,22 @@ can write to (it does in Applications); `.deb` and `.rpm` updates ask for your p
 
 ### Coming from ArcJournal 2.x
 
-2.x updates to this version by itself. On Windows it does so in two steps, so you are asked to
-restart twice, and you stay signed in. On macOS and Linux, sign in and enter your passphrase once
-more: the new app cannot read the copy 2.x kept there. Your entries are stored on the server, so
-none are lost.
+2.x updates to ArcJournal 3 by itself:
+
+- **Windows:** in two steps, first to 2.9.0 and then to 3, so you are asked to restart twice. You
+  stay signed in, your journal stays unlocked if you chose that, and the old program is removed.
+- **macOS and Linux:** in one step. Sign in and enter your passphrase once more, because the new app
+  cannot read the copy 2.x kept there. After updating a `.deb` or `.rpm` install, open ArcJournal from
+  the menu once.
+
+Your entries are stored on the server, so none are lost.
 
 ## Known limitations
 
 - An encrypted entry is bound to its date, but not yet to its own id: someone with access to the
   server could swap two entries of the same day without breaking them. Binding the id changes the
   encrypted format, so it is planned for a later version.
-- Editing a 1.x entry in 2.0 encrypts it right away, the same way the migration does.
+- Editing a 1.x entry encrypts it right away, the same way the migration does.
 - The Windows installer and the macOS app are not code-signed yet.
 - The editor (TipTap 2) has moderate npm audit notices that need the move to TipTap 3.
 
