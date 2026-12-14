@@ -1,6 +1,6 @@
 [package]
 name = "arcjournal"
-version = "2.2.0"
+version = "3.0.0"
 description = "ArcJournal: private, end-to-end encrypted journaling. Part of Arcnode."
 authors = ["Arcnode <info@arcnode.dev>"]
 license = "MIT"
