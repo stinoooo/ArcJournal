@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 (2026-12-14)
 
 ### Changed
 
@@ -38,7 +38,7 @@
 - For people who run their own server: it accepts requests from the new app
   (`tauri://localhost` and `http://tauri.localhost`). Update the server before the app.
 
-## 2.9.0
+## 2.9.0 (2026-12-14)
 
 Windows only. The last version of the old app, and the step between 2.x and 3.0.0. ArcJournal 2.x
 installs it by itself, and it then brings you to 3.0.0.
