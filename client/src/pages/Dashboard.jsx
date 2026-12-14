@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { entriesAPI } from '../api';
+import { entriesAPI } from '../lib/journal';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import EmojiPicker, { emotionImageSrc, emotionLabel } from '../components/EmojiPicker';
@@ -80,7 +80,7 @@ export default function Dashboard() {
           border:'1px solid rgba(255,209,102,0.35)', borderRadius:'var(--radius)', padding:'14px 18px',
           marginBottom:22, display:'flex', alignItems:'center', gap:14,
         }}>
-          <img src="birthday.png" alt="🎂" style={{ width:44, height:44, objectFit:'contain', flexShrink:0 }} onError={e=>{e.currentTarget.style.display='none'}} />
+          <img src="birthday.webp" alt="🎂" style={{ width:44, height:44, objectFit:'contain', flexShrink:0 }} onError={e=>{e.currentTarget.style.display='none'}} />
           <div>
             <h3 style={{ fontFamily:'var(--font-display)', fontWeight:800, fontSize:15, color:'#FFD166', marginBottom:2 }}>
               🎂 Happy Birthday, {displayName}!{age && <span style={{ fontWeight:400, fontSize:13, color:'rgba(255,209,102,0.6)', marginLeft:8 }}>Year {age} 🎉</span>}
@@ -135,7 +135,7 @@ export default function Dashboard() {
           {isBirthday && (
             <div style={{ background:'linear-gradient(135deg,rgba(255,209,102,0.06),rgba(255,107,157,0.06))', border:'1px solid rgba(255,209,102,0.2)', borderRadius:'var(--radius)', padding:18 }}>
               <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:12 }}>
-                <img src="birthday.png" alt="" style={{ width:20, height:20, objectFit:'contain' }} onError={e=>{e.currentTarget.style.display='none'}} />
+                <img src="birthday.webp" alt="" style={{ width:20, height:20, objectFit:'contain' }} onError={e=>{e.currentTarget.style.display='none'}} />
                 <span style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:13, color:'#FFD166', letterSpacing:'0.05em', textTransform:'uppercase' }}>Birthday Reflections</span>
               </div>
               {BIRTHDAY_PROMPTS.map((p,i) => (
@@ -179,7 +179,7 @@ export default function Dashboard() {
 
           {isBirthday && (
             <div style={{ background:'rgba(255,209,102,0.06)', border:'1px solid rgba(255,209,102,0.2)', borderRadius:'var(--radius-sm)', padding:12, textAlign:'center' }}>
-              <img src="birthday.png" alt="🎂" style={{ width:32, height:32, objectFit:'contain', marginBottom:4 }} onError={e=>{e.currentTarget.style.display='none'}} />
+              <img src="birthday.webp" alt="🎂" style={{ width:32, height:32, objectFit:'contain', marginBottom:4 }} onError={e=>{e.currentTarget.style.display='none'}} />
               <p style={{ fontSize:13, color:'#FFD166', fontFamily:'var(--font-display)', fontWeight:700 }}>🎂 Happy Birthday!</p>
               {age && <p style={{ fontSize:12, color:'rgba(255,209,102,0.5)', marginTop:2 }}>Year {age}</p>}
             </div>

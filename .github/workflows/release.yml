@@ -1,68 +1,224 @@
 name: Release
 
-# Push a tag like v2.0.0 to build every platform and attach the installers to a
-# draft GitHub release. Publishing the draft makes it the update for everyone.
+# One step: merge a release PR (version bump + CHANGELOG section) into main, or
+# push a tag v<version> that points at main. This builds every platform with
+# Tauri, builds the Electron bridge for 2.x Windows installs, signs and
+# verifies everything, and publishes the GitHub release, latest.json last.
+# Nothing happens when the version in package.json already has a release.
+#
+# Secrets live in the `release` environment, which only main and v* tags may
+# use (Settings > Environments). Pull requests never run this workflow.
 on:
   push:
+    branches: [main]
     tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
-  # Keep the MongoDB test binary out of installs that get packaged.
   MONGOMS_DISABLE_POSTINSTALL: '1'
 
-permissions:
-  contents: write
-
 jobs:
-  publish:
-    name: Publish (${{ matrix.os }})
+  plan:
+    name: Plan
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      release: ${{ steps.plan.outputs.release }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # A tag must name the version in package.json and sit on main.
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            test "$GITHUB_REF_NAME" = "v$version" || { echo "Tag $GITHUB_REF_NAME does not match package.json ($version)"; exit 1; }
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Tag is not on main"; exit 1; }
+          fi
+          for f in client/package.json server/package.json; do
+            test "$(node -p "require('./$f').version")" = "$version" || { echo "$f is not at $version"; exit 1; }
+          done
+          test "$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)" = "$version" || { echo "src-tauri/Cargo.toml is not at $version"; exit 1; }
+          # Installs on the 2.9.0 bridge only move to something newer.
+          if [ "${version%%.*}" -lt 3 ]; then
+            echo "$version is an Electron version; this workflow releases 3.0.0 and later"; echo "release=false" >> "$GITHUB_OUTPUT"
+          elif gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "v$version is already released"; echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            grep -q "^## \[\?$version\]\?" CHANGELOG.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    environment: release
+    permissions:
+      contents: read
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
-          - os: windows-latest
-            args: ''
-          - os: macos-latest
-            args: --arch=universal
-          # rpm on 24.04 breaks electron-installer-redhat; 22.04 builds both packages.
-          - os: ubuntu-22.04
-            args: ''
+          - name: windows
+            os: windows-latest
+            args: --bundles nsis
+          - name: macos
+            os: macos-latest
+            args: --target universal-apple-darwin --bundles app,dmg
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - name: linux
+            os: ubuntu-22.04
+            args: --bundles deb,rpm,appimage
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: '**/package-lock.json'
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.targets }}
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y rpm
-      - run: npm ci && npm ci --prefix client && npm ci --prefix server
-      - name: Check the tag matches package.json
-        shell: bash
-        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
-      - run: npm test
-        if: runner.os == 'Linux'
-      - run: npm run build
-      - run: npx electron-forge publish ${{ matrix.args }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  checksums:
-    name: Checksums
-    needs: publish
-    runs-on: ubuntu-latest
-    steps:
-      # The app's updater on macOS and Linux only installs a download whose
-      # SHA-256 matches this file.
-      - name: Add SHA256SUMS to the draft release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
         run: |
-          mkdir assets && cd assets
-          gh release download "$GITHUB_REF_NAME" --pattern '*'
-          rm -f SHA256SUMS
-          sha256sum * > SHA256SUMS
-          cat SHA256SUMS
-          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev rpm
+      - run: npm ci && npm ci --prefix client
+      - name: Build and sign the updater bundles
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build ${{ matrix.args }}
+      - name: Collect the release files
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          V: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir out
+          b=src-tauri/target/release/bundle
+          case "${{ matrix.name }}" in
+            windows)
+              cp "$b/nsis/ArcJournal_${V}_x64-setup.exe" "$b/nsis/ArcJournal_${V}_x64-setup.exe.sig" out/ ;;
+            macos)
+              b=src-tauri/target/universal-apple-darwin/release/bundle
+              cp "$b/dmg/ArcJournal_${V}_universal.dmg" out/
+              cp "$b/macos/ArcJournal.app.tar.gz" "out/ArcJournal_${V}_universal.app.tar.gz"
+              cp "$b/macos/ArcJournal.app.tar.gz.sig" "out/ArcJournal_${V}_universal.app.tar.gz.sig"
+              # ArcJournal 2.x on macOS swaps in the .app from this zip (see DEPLOYMENT.md).
+              ditto -c -k --keepParent "$b/macos/ArcJournal.app" "out/ArcJournal-darwin-universal-${V}.zip" ;;
+            linux)
+              cp "$b/appimage/ArcJournal_${V}_amd64.AppImage" "$b/appimage/ArcJournal_${V}_amd64.AppImage.sig" out/
+              # The names ArcJournal 2.x looks for; the packages replace the old arcjournal package.
+              cp "$b/deb/ArcJournal_${V}_amd64.deb" "out/arcjournal_${V}_amd64.deb"
+              cp "$b/rpm/ArcJournal-${V}-1.x86_64.rpm" "out/arcjournal-${V}-1.x86_64.rpm"
+              for f in "out/arcjournal_${V}_amd64.deb" "out/arcjournal-${V}-1.x86_64.rpm"; do npx tauri signer sign "$f" > /dev/null; done
+              # ArcJournal 2.x from the Linux zip replaces its folder and runs ./arcjournal.
+              mkdir -p zip/ArcJournal-linux-x64
+              cp "$b/appimage/ArcJournal_${V}_amd64.AppImage" zip/ArcJournal-linux-x64/arcjournal
+              chmod +x zip/ArcJournal-linux-x64/arcjournal
+              (cd zip && zip -qr "../out/ArcJournal-linux-x64-${V}.zip" ArcJournal-linux-x64) ;;
+          esac
+          ls -la out
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-${{ matrix.name }}
+          path: out/*
+          retention-days: 3
+
+  bridge:
+    name: Build the 2.x Windows bridge
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      # ArcJournal 2.x on Windows updates through Squirrel, which only installs
+      # Squirrel packages. The bridge (Electron 2.9.0) is one: once installed,
+      # it moves to the newest Tauri installer. See DEPLOYMENT.md.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: release/electron-bridge
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: npm ci && npm ci --prefix client
+      # The bridge is always 2.9.0: newer than every other 2.x, older than 3.0.
+      # Rebuilding it per release is fine; RELEASES names this exact nupkg.
+      - run: npm version 2.9.0 --no-git-tag-version --allow-same-version
+      - run: npm run build
+      - run: npx electron-forge make --targets @electron-forge/maker-squirrel
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-bridge
+          path: |
+            out/make/squirrel.windows/x64/RELEASES
+            out/make/squirrel.windows/x64/*-full.nupkg
+          retention-days: 3
+
+  publish:
+    name: Sign, verify and publish
+    needs: [plan, build, bridge]
+    environment: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      V: ${{ needs.plan.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+      - name: Write latest.json and sign SHA256SUMS
+        env:
+          ARCJOURNAL_RELEASE_KEY_PEM: ${{ secrets.ARCJOURNAL_RELEASE_KEY_PEM }}
+        run: node tools/release.mjs assemble release "$V"
+      - name: Upload everything but latest.json to a draft
+        run: |
+          set -euo pipefail
+          # `plan` stops when v$V is already published, so anything left here is
+          # the draft of a run that failed halfway.
+          gh release delete "v$V" --yes 2> /dev/null || true
+          gh release create "v$V" --draft --target "$GITHUB_SHA" --title "ArcJournal $V" --notes-file release/notes.md
+          find release -type f ! -name latest.json ! -name notes.md -print0 | xargs -0 gh release upload "v$V"
+      - name: Download the draft again and verify it
+        run: |
+          set -euo pipefail
+          mkdir check
+          gh release download "v$V" --dir check
+          cp release/latest.json check/
+          node tools/release.mjs verify check "$V"
+      - name: Publish, latest.json last
+        run: |
+          gh release upload "v$V" release/latest.json
+          gh release edit "v$V" --draft=false --latest

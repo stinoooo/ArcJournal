@@ -33,7 +33,8 @@ const vault = (n = 1) => ({
 const today = () => new Date().toISOString().slice(0, 10);
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
+  // The default is 10 seconds, which a busy computer does not always make.
+  mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 60_000 } });
   await mongoose.connect(mongo.getUri());
   app = createApp({ auth });
 });
@@ -334,6 +335,25 @@ test('the plaintext is snapshotted on the server before an entry is encrypted', 
 
   await request(app).post('/vault/reset').set(as('alice')).send({ confirm: 'DELETE MY JOURNAL' }).expect(200);
   assert.equal(await LegacyBackup.countDocuments(), 0);
+});
+
+// ── 3.0: the Tauri app's origins ─────────────────────────────
+
+test('the desktop app may call the API from every origin it is served from', async () => {
+  for (const origin of ['tauri://localhost', 'http://tauri.localhost', 'app://arcjournal']) {
+    const pre = await request(app)
+      .options('/entries')
+      .set('Origin', origin)
+      .set('Access-Control-Request-Method', 'GET')
+      .set('Access-Control-Request-Headers', 'authorization')
+      .expect(204);
+    assert.equal(pre.headers['access-control-allow-origin'], origin);
+  }
+  const other = await request(app)
+    .options('/entries')
+    .set('Origin', 'https://tauri.localhost.evil.example')
+    .set('Access-Control-Request-Method', 'GET');
+  assert.equal(other.headers['access-control-allow-origin'], undefined);
 });
 
 // ── 2.0.1: what a 1.x app actually sends ─────────────────────

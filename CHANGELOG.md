@@ -1,5 +1,60 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **ArcJournal is much lighter.** The app no longer brings its own copy of Chromium: it uses the
+  web engine your system already has (WebView2 on Windows, WebKit on macOS and Linux). On Windows
+  the download shrinks from 156 MB to about 3 MB, and the window opens much sooner: on a busy test
+  computer in about a second, where 2.x took 14 seconds or more. Memory use stays about the same.
+  Details are in [docs/performance.md](docs/performance.md).
+- **Updating from 2.x.** On Windows the update takes two restarts, and you stay signed in with your
+  journal unlocked as it was. On macOS and Linux, sign in and enter your passphrase once more: the
+  new app cannot read the copy 2.x kept there. Your entries are on the server, so nothing is lost.
+- **Windows:** the installer is now `ArcJournal_<version>_x64-setup.exe`. It installs for your user
+  only and removes the 2.x program. Your backups and settings stay where they are.
+- **macOS:** 12 Monterey or later is enough. Version 2.x needed macOS 13.
+- **Linux:** you need Ubuntu 22.04, Debian 12 or a newer release, with WebKitGTK 4.1. Instead of the
+  zip there is now an AppImage: one file that you make executable and run. After updating a `.deb` or
+  `.rpm` install from 2.x, open ArcJournal from the menu once.
+- An update is only installed when it carries ArcJournal's own signature, on every system.
+- The journal, stats and admin pages load when you open them, and pictures and fonts are smaller,
+  so the first screen appears sooner.
+
+### Fixed
+
+- Autosave works while you keep typing. It used to wait for 90 seconds without typing, and then
+  closed the editor. It now saves every 90 seconds, only when something changed, and leaves you in
+  the editor.
+- Keyboard users can see where they are: every button, link and field shows a clear ring when it
+  has focus, and the borders of text fields are easy to see.
+- Confirmations and the passphrase windows work with the keyboard. Escape cancels, Tab stays inside
+  the window, and focus returns to the button that opened it. Screen readers announce the window and
+  its title. A new recovery key stays on screen when you press Escape, because it is shown only once.
+
+### Server
+
+- For people who run their own server: it accepts requests from the new app
+  (`tauri://localhost` and `http://tauri.localhost`). Update the server before the app.
+
+## 2.9.0
+
+Windows only. The last version of the old app, and the step between 2.x and 3.0.0. ArcJournal 2.x
+installs it by itself, and it then brings you to 3.0.0.
+
+### Changed
+
+- The next update is the new, much smaller ArcJournal 3. Version 2.9.0 downloads its installer,
+  checks that it really comes from ArcJournal, and starts it when you choose to restart. You stay
+  signed in and your journal stays as it was.
+
+### Fixed
+
+- Confirmations and the passphrase windows work with the keyboard. Escape cancels, Tab stays inside
+  the window, and focus returns to the button that opened it. Screen readers announce the window and
+  its title. A new recovery key stays on screen when you press Escape, because it is shown only once.
+
 ## 2.2.0 (2026-12-11)
 
 ### Changed

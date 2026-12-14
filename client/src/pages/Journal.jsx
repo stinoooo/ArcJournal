@@ -3,7 +3,7 @@ import {
   format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth,
   parseISO, startOfWeek, endOfWeek, addMonths, subMonths,
 } from 'date-fns';
-import { entriesAPI } from '../api';
+import { entriesAPI } from '../lib/journal';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { emotionImageSrc, emotionLabel, emotionColor } from '../components/EmojiPicker';
@@ -26,6 +26,11 @@ function gradeColor(g) {
   if (g >= 5) return 'var(--accent)';
   return 'var(--error)';
 }
+// The parts of an entry a save writes, as one comparable string.
+function snapshotOf({ title, content, grade, emoji, bgColor, comments, attachments }) {
+  return JSON.stringify([title, content, grade, emoji, bgColor, comments, attachments]);
+}
+
 function fmtSize(b) {
   if (b < 1024) return b + 'B';
   if (b < 1048576) return (b/1024).toFixed(1) + 'KB';
@@ -41,6 +46,9 @@ export default function Journal() {
   const toast = useToast();
   const editorRef = useRef();
   const fileInputRef = useRef();
+  // What the open entry looked like when it was last opened or saved, so
+  // autosave can skip saving when nothing changed.
+  const savedSnapshot = useRef('');
 
   // Calendar
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -118,6 +126,10 @@ export default function Journal() {
     });
     setComments(entry.comments || []);
     setAttachments(entry.attachments || []);
+    savedSnapshot.current = snapshotOf({
+      title: entry.title||'', content: entry.content||'', grade: entry.grade||7, emoji: entry.emoji||'happy',
+      bgColor: entry.bgColor||'', comments: entry.comments || [], attachments: entry.attachments || [],
+    });
     // Set editor content
     setTimeout(() => editorRef.current?.setContent(entry.content || ''), 50);
   };
@@ -136,6 +148,7 @@ export default function Journal() {
     setIsEditing(true); // new entries start in edit mode
     setEntryForm({ title:'', content:'', grade:7, emoji:'happy', bgColor:'' });
     setComments([]); setAttachments([]);
+    savedSnapshot.current = '';
     setTimeout(() => { editorRef.current?.setContent(''); editorRef.current?.focus(); }, 50);
   };
 
@@ -147,10 +160,14 @@ export default function Journal() {
       return;
     }
     const payload = { ...entryForm, content, comments, attachments, date: selectedDate };
+    const snapshot = snapshotOf(payload);
+    // Autosave runs while the user is writing: nothing to do when nothing changed.
+    if (silent && snapshot === savedSnapshot.current) return;
     if (!silent) setSaving(true); else setAutoSaveLabel('saving');
     try {
       let saved;
-      if (isNewEntry || !selectedEntry) {
+      const created = isNewEntry || !selectedEntry;
+      if (created) {
         const r = await entriesAPI.create(payload);
         saved = r.data.entry;
         setSelectedEntry(saved); setIsNewEntry(false);
@@ -161,8 +178,12 @@ export default function Journal() {
         setSelectedEntry(saved);
         if (!silent) toast.success('Entry saved');
       }
-      setIsEditing(false); // return to read-only after save
-      await loadDate(selectedDate); await loadMonth(currentMonth);
+      savedSnapshot.current = snapshot;
+      // Saving by hand returns to read-only; autosave leaves the user writing.
+      if (!silent) setIsEditing(false);
+      await loadDate(selectedDate);
+      // The calendar only changes when a day gets its first entry.
+      if (created) await loadMonth(currentMonth);
       if (silent) { setAutoSaveLabel('saved'); setTimeout(() => setAutoSaveLabel(''), 3000); }
     } catch (err) {
       if (!silent) toast.error(err.response?.data?.error || 'Failed to save');
@@ -277,7 +298,7 @@ export default function Journal() {
                     {format(day,'d')}
                   </span>
                   {hasEntry && <div style={{ width:3,height:3,borderRadius:'50%',background:'var(--accent)',opacity:0.7 }} />}
-                  {isBday && <img src="birthday.png" alt="" style={{width:7,height:7,objectFit:'contain'}} onError={e=>{e.currentTarget.style.display='none'}} />}
+                  {isBday && <img src="birthday.webp" alt="" style={{width:7,height:7,objectFit:'contain'}} onError={e=>{e.currentTarget.style.display='none'}} />}
                 </button>
               );
             })}
@@ -354,7 +375,7 @@ export default function Journal() {
             {isEditing ? (
               <input type="text" placeholder="Title…" value={entryForm.title}
                 onChange={e=>setEntryForm(p=>({...p,title:e.target.value}))}
-                style={{ flex:1, fontFamily:'var(--font-display)', fontWeight:700, fontSize:15, background:'transparent', border:'none', padding:0, outline:'none' }} />
+                style={{ flex:1, fontFamily:'var(--font-display)', fontWeight:700, fontSize:15, background:'transparent', border:'none', padding:0 }} />
             ) : (
               <span style={{ flex:1, fontFamily:'var(--font-display)', fontWeight:700, fontSize:15,
                 whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
@@ -445,7 +466,7 @@ export default function Journal() {
                   )}
                   <button className="btn btn-primary" style={{ padding:'5px 14px', fontSize:13 }}
                     disabled={saving} onClick={()=>saveEntry(false)}>
-                    {saving ? <Spinner size={13} color="#0B1020" /> : isNewEntry ? 'Create' : 'Save'}
+                    {saving ? <Spinner size={13} color="var(--bg)" /> : isNewEntry ? 'Create' : 'Save'}
                   </button>
                 </>
               )}

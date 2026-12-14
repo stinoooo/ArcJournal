@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 // into it (or, for Linux packages, to install it). When an update cannot be
 // applied automatically, the button opens the release page.
 export default function UpdateBanner() {
-  const updates = window.electronAPI?.updates;
+  const updates = window.arcjournal?.updates;
   const [update, setUpdate] = useState(null);
   const [dismissed, setDismissed] = useState(false);
 

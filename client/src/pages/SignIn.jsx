@@ -58,7 +58,7 @@ export default function SignIn() {
           {waiting ? <><Spinner size={16} color="#0B1020" /> Waiting for your browser…</> : 'Sign in with Arcnode'}
         </button>
         {waiting && (
-          <button className="btn btn-ghost" onClick={() => window.electronAPI.auth.cancel()} style={{ width: '100%', justifyContent: 'center' }}>
+          <button className="btn btn-ghost" onClick={() => window.arcjournal.auth.cancel()} style={{ width: '100%', justifyContent: 'center' }}>
             Cancel
           </button>
         )}

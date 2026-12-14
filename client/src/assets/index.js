@@ -1,2 +1,2 @@
-import logo from './bluelogo.png';
+import logo from './bluelogo.webp';
 export { logo };

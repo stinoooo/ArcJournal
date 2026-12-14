@@ -7,10 +7,10 @@ const api = axios.create({
   timeout: 30000,
 });
 
-// The Arcnode access token lives in the main process. It refreshes it when needed
+// The Arcnode access token lives in the desktop shell. It refreshes it when needed
 // and never hands the renderer the long-lived refresh token.
 api.interceptors.request.use(async (config) => {
-  const token = await window.electronAPI?.auth.getAccessToken();
+  const token = await window.arcjournal?.auth.getAccessToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });

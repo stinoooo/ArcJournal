@@ -23,7 +23,7 @@
   comments on your own text, attachments and the last ten versions of every entry.
 - **A calendar** of every day you wrote, with search and several entries per day.
 - **Stats**: streaks, words written, grade and mood trends, your busiest days and months.
-- **End-to-end encryption.** Everything you write in 2.0 is encrypted on your computer before
+- **End-to-end encryption.** Everything you write is encrypted on your computer before
   it leaves it, so the server stores it only as ciphertext and nobody else can read it, including
   Arcnode. See [1.x journals](#coming-from-arcjournal-1x) for the one exception.
 - **One Arcnode account** to sign in, with the passkeys and two-factor authentication you
@@ -46,7 +46,8 @@ passphrase, the recovery key unlocks your journal and sets a new one. If you los
 journal cannot be recovered by anyone; you can only delete it and start over.
 
 You can keep the journal unlocked on a computer you trust. The key is then stored with the
-operating system's keychain (Windows DPAPI, macOS Keychain, the Secret Service on Linux). On
+operating system's keychain (Windows Credential Manager, macOS Keychain, the Secret Service on
+Linux). On
 Linux without a keychain the option is not offered.
 
 All cryptography is the browser's WebCrypto; see [`client/src/lib/crypto.js`](client/src/lib/crypto.js).
@@ -56,8 +57,8 @@ All cryptography is the browser's WebCrypto; see [`client/src/lib/crypto.js`](cl
 ArcJournal signs in with an Arcnode account through Backboard, Arcnode's identity provider,
 using OAuth 2.0 with PKCE in your browser ([RFC 8252](https://www.rfc-editor.org/rfc/rfc8252)).
 The app is a public client: it holds no secret, receives the code on a loopback address
-(`127.0.0.1:47825` or `47826`) and keeps the refresh token encrypted with the OS keychain in
-the main process. The interface only ever sees short-lived access tokens.
+(`127.0.0.1:47825` or `47826`) and keeps the refresh token in the operating system's keychain,
+outside the page. The interface only ever sees short-lived access tokens.
 
 ### Coming from ArcJournal 1.x
 
@@ -72,8 +73,8 @@ unencrypted backup to `Documents/ArcJournal backups`, and then, on your computer
 every encrypted entry decrypts to exactly the original before the plaintext on the server is
 replaced. If it is interrupted, it continues on the next unlock.
 
-Entries written in 2.0 are only ever stored encrypted. Two exceptions apply to journals
-from ArcJournal 1.x: entries you have not opened in 2.0 yet stay in plaintext on the server
+Entries written in 2.0 or later are only ever stored encrypted. Two exceptions apply to journals
+from ArcJournal 1.x: entries you have not opened since 2.0 stay in plaintext on the server
 until you do, and when they are encrypted the server keeps a plaintext safety copy of each one
 for 90 days (so a failed migration can be undone), then deletes it. Deleting an entry or your
 journal deletes its copy straight away. See [DEPLOYMENT.md](DEPLOYMENT.md).
@@ -85,29 +86,40 @@ or the [releases](https://github.com/stinoooo/ArcJournal/releases).
 
 | System | File | Notes |
 | --- | --- | --- |
-| Windows 10 and 11 | `ArcJournal-<version>-Setup.exe` | Not code-signed yet: if SmartScreen appears, choose **More info**, then **Run anyway**. Updates install in the background. |
-| macOS 13 or later | `ArcJournal-<version>.dmg` (Apple silicon and Intel) | Not signed yet: the first time, right-click the app and choose **Open**. |
-| Debian, Ubuntu | `arcjournal_<version>_amd64.deb` | `sudo apt install ./arcjournal_*.deb` |
-| Fedora, openSUSE | `arcjournal-<version>-1.x86_64.rpm` | `sudo dnf install ./arcjournal-*.rpm` |
-| Other Linux | `ArcJournal-linux-x64-<version>.zip` | Unzip and run `arcjournal`. |
+| Windows 10 and 11 (64-bit) | `ArcJournal_<version>_x64-setup.exe` (about 3 MB) | Installs for your user only, no administrator needed. Not code-signed yet: if SmartScreen appears, choose **More info**, then **Run anyway**. |
+| macOS 12 or later | `ArcJournal_<version>_universal.dmg` (Apple silicon and Intel) | Not signed yet: the first time, right-click the app and choose **Open**. |
+| Debian 12, Ubuntu 22.04 or later | `arcjournal_<version>_amd64.deb` | `sudo apt install ./arcjournal_*.deb` |
+| Fedora | `arcjournal-<version>-1.x86_64.rpm` | `sudo dnf install ./arcjournal-*.rpm` |
+| Other Linux (also openSUSE) | `ArcJournal_<version>_amd64.AppImage` | Make it executable and run it. |
 
-ArcJournal updates itself. New versions download in the background, and a banner offers to
-restart into them:
+ArcJournal draws its window with the web engine your system already has, so there is no browser
+in the download: WebView2 on Windows (part of Windows 11 and of updated Windows 10; the installer
+adds it when it is missing), WebKit on macOS, and WebKitGTK 4.1 on Linux (installed along with the
+package). Measurements are in [docs/performance.md](docs/performance.md).
 
-- **Windows**: Squirrel installs the update when you restart.
-- **macOS** and the **Linux zip**: the app checks the download against the release's `SHA256SUMS`,
-  which must carry a valid signature from the ArcJournal release key built into the app, then
-  replaces itself after it quits and opens again. The app has to sit in a folder you can
-  write to (it does in Applications).
-- **.deb and .rpm**: the new package is checked the same way and installed through your
-  system's password prompt (pkexec).
+ArcJournal updates itself on every system. New versions download in the background, and a banner
+offers to restart into them. An update is only installed when it is signed with the ArcJournal
+updater key, whose public half is built into the app. On macOS the app has to sit in a folder you
+can write to (it does in Applications); `.deb` and `.rpm` updates ask for your password.
+
+### Coming from ArcJournal 2.x
+
+2.x updates to ArcJournal 3 by itself:
+
+- **Windows:** in two steps, first to 2.9.0 and then to 3, so you are asked to restart twice. You
+  stay signed in, your journal stays unlocked if you chose that, and the old program is removed.
+- **macOS and Linux:** in one step. Sign in and enter your passphrase once more, because the new app
+  cannot read the copy 2.x kept there. After updating a `.deb` or `.rpm` install, open ArcJournal from
+  the menu once.
+
+Your entries are stored on the server, so none are lost.
 
 ## Known limitations
 
 - An encrypted entry is bound to its date, but not yet to its own id: someone with access to the
   server could swap two entries of the same day without breaking them. Binding the id changes the
   encrypted format, so it is planned for a later version.
-- Editing a 1.x entry in 2.0 encrypts it right away, the same way the migration does.
+- Editing a 1.x entry encrypts it right away, the same way the migration does.
 - The Windows installer and the macOS app are not code-signed yet.
 - The editor (TipTap 2) has moderate npm audit notices that need the move to TipTap 3.
 
@@ -115,21 +127,23 @@ restart into them:
 
 | Path | What |
 | --- | --- |
-| `electron/` | Main process: window, `app://` protocol, sign-in, keychain, updates. |
+| `src-tauri/` | The desktop shell in Rust (Tauri 2): window, sign-in, keychain, backups, updates. |
 | `client/` | The interface: React 18, Vite 7, TipTap. Encryption in `src/lib/`. |
 | `server/` | The API: Express 5, MongoDB. Stores accounts and sealed entries. |
 | `assets/` | `icon.png` and the icons built from it (`npm run icons`). |
-| `forge.config.js` | Packaging for every platform with Electron Forge. |
+| `tools/` | Release signing, the performance measurement and a smoke test. |
 
 ## Develop
 
-Needs Node.js 22.12 or later and a MongoDB (local or Docker).
+Needs Node.js 22.12 or later, [Rust](https://rustup.rs) with the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), and a MongoDB (local or Docker).
 
 ```bash
 npm run setup          # installs the root, client/ and server/
 cp .env.example .env   # then fill in MONGODB_URI and ARCJOURNAL_CLIENT_ID
-npm run dev            # API, Vite and Electron together
-npm test               # updater tests, server API tests and client unit tests
+npm run dev            # API, Vite and the Tauri app together
+npm test               # release tools, server API tests and client unit tests
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 To try the interface without Backboard or a database, run the throwaway API and the browser
@@ -146,17 +160,17 @@ The dev API seeds a 1.x account (`legacy@example.com`, password `legacy-password
 ## Build and release
 
 ```bash
-npm run make                         # installers for this computer's platform, in out/make
-npx electron-forge make --arch=universal   # macOS, both architectures
-node tools/smoke.mjs                 # opens the built app and checks the first screen
+npm run package                      # installers for this computer, in src-tauri/target/release/bundle
+node tools/smoke.mjs                 # opens the built app (Windows) and checks the first screen
+./tools/measure-desktop.ps1 -Exe src-tauri\target\release\arcjournal.exe   # start-up time and memory
 ```
 
-Releases are built by GitHub Actions. Bump the version in `package.json`, `client/package.json`
-and `server/package.json`, add it to the changelog, merge to `main` and push a tag `v<version>`.
-The [release workflow](.github/workflows/release.yml) builds Windows, macOS and Linux and
-attaches everything to a draft release. Publishing the draft makes it the update for everyone.
+`npm run package` needs `TAURI_SIGNING_PRIVATE_KEY` for the signed updater files. Without it, add
+`-- --config '{"bundle":{"createUpdaterArtifacts":false}}'`.
 
-The API deploys to Railway from `main`; see [DEPLOYMENT.md](DEPLOYMENT.md).
+A release is one step: merge a pull request that sets the new version and its changelog section.
+The [release workflow](.github/workflows/release.yml) then builds, signs and publishes it for every
+system, and the API deploys to Railway from `main`. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## License
 

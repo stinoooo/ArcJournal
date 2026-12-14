@@ -25,14 +25,14 @@ export function VaultProvider({ children }) {
   // Encrypting entries left in plaintext by 1.x:
   // { status: 'running', done, total } | { status: 'done', count, backup } | { status: 'failed', error }
   const [migration, setMigration] = useState(null);
-  const remembering = window.electronAPI?.vault;
+  const remembering = window.arcjournal?.vault;
 
   const migrate = useCallback(async () => {
     try {
       const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
       const result = await encryptLegacyEntries({
         onProgress: (done, total) => setMigration({ status: 'running', done, total }),
-        saveBackup: (json) => window.electronAPI.backups.write(`ArcJournal 1.x backup ${stamp}.json`, json),
+        saveBackup: (json) => window.arcjournal.backups.write(`ArcJournal 1.x backup ${stamp}.json`, json),
       });
       setMigration(result.count ? { status: 'done', ...result } : null);
     } catch (err) {

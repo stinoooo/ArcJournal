@@ -1,12 +1,12 @@
 /**
  * Development only: lets the UI run in a plain browser against server/dev-server.js.
- * Stands in for the Electron bridge, signing in as "dev:<name>". Never bundled
+ * Stands in for the desktop bridge (lib/desktopBridge.js), signing in as "dev:<name>". Never bundled
  * into a release: main.jsx only imports it when VITE_DEV_BRIDGE=1 in dev mode.
  */
 const KEY = 'arcjournal-dev-user';
 
-if (!window.electronAPI) {
-  window.electronAPI = {
+if (!window.arcjournal) {
+  window.arcjournal = {
     platform: 'browser',
     auth: {
       async signIn() {
