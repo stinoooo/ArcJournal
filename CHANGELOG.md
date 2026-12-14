@@ -2,7 +2,14 @@
 
 ## 2.9.0
 
-The step between 2.x and 3.0.0 for Windows. It comes out together with 3.0.0, which contains the same fix.
+Windows only. The last version of the old app, and the step between 2.x and 3.0.0. ArcJournal 2.x
+installs it by itself, and it then brings you to 3.0.0.
+
+### Changed
+
+- The next update is the new, much smaller ArcJournal 3. Version 2.9.0 downloads its installer,
+  checks that it really comes from ArcJournal, and starts it when you choose to restart. You stay
+  signed in and your journal stays as it was.
 
 ### Fixed
 
