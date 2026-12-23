@@ -1,6 +1,6 @@
 # Desktop performance
 
-The next ArcJournal release replaces the Electron shell of 2.x with Tauri 2. The interface is the same
+ArcJournal 3.0.0 replaced the Electron shell of 2.x with Tauri 2. The interface is the same
 React app; on Windows it now runs in the WebView2 that ships with Windows instead of a bundled
 Chromium. This page records what that changed, measured the same way before and after.
 

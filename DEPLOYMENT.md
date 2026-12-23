@@ -59,7 +59,8 @@ node server/scripts/restore-legacy-backup.js <email or user id>
 
 The app encrypts the restored entries again on the next unlock.
 
-Before deploying 2.0, take a manual backup of the `ArcJournal MongoDB` volume in Railway as well.
+Before you deploy 2.0 or later over a server that still runs 1.x, take a manual backup of its MongoDB
+volume as well.
 
 ## Arcnode sign-in (Backboard)
 
@@ -124,6 +125,8 @@ the old key that contains the new public key.
 
 ### One-time setup on GitHub
 
+Steps 1, 2 and 4 were done for 3.0.0. Step 3 is still open.
+
 1. Create an environment named `release` (Settings, Environments). Limit it to the branch
    `main` and tags `v*`. The release jobs are the only ones that can read its secrets; pull
    requests never can.
@@ -163,7 +166,7 @@ its first start (`src-tauri/src/electron.rs`), then deletes the old secrets fold
 on macOS and Linux, where Electron's key is guarded against other apps, people sign in once in their
 browser and enter their passphrase once. Entries are on the server, so nothing is lost.
 
-First release with Tauri, in this order:
+3.0.0, published on 14 December 2026, was the first release with Tauri. This was the order for it:
 
 1. Do the one-time setup above.
 2. Merge the Tauri port without a version bump. Railway deploys the API, which now accepts the
